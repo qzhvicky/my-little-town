@@ -330,9 +330,9 @@ const TOUR_CENTS=50;
 const GUIDES={
  spelling:{key:'spelling',who:'owl',endZh:'开始拼写！',endEn:"Let's spell!",cards:[
   {tzh:'欢迎来到图书馆！',ten:'Welcome to the Library!',zh:'在这里练习<b>英文拼写</b>。每次拼一组单词，拼完可以得到零花钱，还有一个小印章。',en:'Here you practise <b>English spelling</b>. Each round is one set of words. Finish it to earn pocket money and a stamp.'},
-  {tzh:'先准备好纸和笔',ten:'Get paper and a pencil',zh:'开始前，请准备好<b>一张纸和一支笔</b>。单词不是在屏幕上打字，而是要<b>写在纸上</b>。',en:'Before you start, get <b>a piece of paper and a pencil</b>. You do not type the words. You <b>write them on paper</b>.'},
-  {tzh:'听一听，写下来',ten:'Listen and write',zh:'点<b>喇叭</b>听单词，在纸上写下来，再点「I wrote it!」。听不清可以点「Slow」慢一点，或者点「Show sentence」看例句。',en:'Tap the <b>speaker</b> to hear a word, write it on your paper, then tap "I wrote it!". Tap "Slow" or "Show sentence" if you need help.'},
-  {tzh:'最后核对答案',ten:'Check your answers',zh:'一组写完，屏幕上会出现正确的拼写。把纸放在旁边，<b>一个字母一个字母地核对</b>。写错的单词，再在纸上改写一遍。',en:'When the set is done, the right spellings appear. Put your paper next to the screen and <b>check every letter</b>. Write any wrong word again.'}]},
+  {tzh:'听一听，打出来',ten:'Listen and type',zh:'点<b>喇叭</b>听单词，用<b>键盘</b>把它打出来，再按 Check ✓（或者回车键）。听不清可以点「Slow」慢一点，或者看例句。',en:'Tap the <b>speaker</b> to hear a word, <b>type it</b> on the keyboard, then press Check ✓ (or Enter). Tap "Slow" or "Show sentence" for help.'},
+  {tzh:'电脑马上告诉你对不对',ten:'The computer checks it',zh:'打对了马上下一个。打错了，我会把<b>错的字母标出来</b>，你照着正确的再打一遍。',en:'Right? On to the next word. Wrong? I will <b>show which letters were wrong</b>, and you type the right spelling once.'},
+  {tzh:'最后再考一次',ten:'One more try at the end',zh:'打错的单词会在这一组最后<b>再出现一次</b>，看看你记住了没有。',en:'Any word you got wrong <b>comes back at the end</b> of the set, to see if you remember it.'}]},
  chinese:{key:'chinese',who:'panda',endZh:'去读书！',endEn:"Let's read!",cards:[
   {tzh:'欢迎来到书院！',ten:'Welcome to the Chinese School!',zh:'书墙上有一本本中文小书。<b>读通一本，下一本才会打开</b>。',en:'The bookshelf is full of little Chinese books. <b>Finish one book to unlock the next.</b>'},
   {tzh:'先听故事',ten:'Listen to the story',zh:'打开书，点「听故事」听一遍。<b>不认识的字点一下</b>，它会变红。',en:'Open a book and tap "Listen" to hear the story. <b>Tap any character you don\'t know</b> and it turns red.'},

@@ -179,6 +179,21 @@ html,body{background:#E8D9BF url(../assets/library_bg.jpg) center/cover no-repea
 }
 @media (max-width:700px){#check .split{flex-direction:column}#check .left{min-height:38vh}.numbadge{font-size:80px}.speak{width:160px;height:160px;font-size:64px}}
 .paperTip{background:#FFF3D6;border:2px dashed #E8B65A;border-radius:16px;padding:10px 16px;font-size:18px;font-weight:700;color:#6B4E1E;max-width:560px;text-align:center;line-height:1.45}.paperTip .tci{width:24px;height:24px;vertical-align:-5px}
+.typepanel{gap:10px!important;justify-content:flex-start!important;padding-top:6px}
+.numbadge.sm{width:110px!important;height:96px!important;font-size:56px!important}.numbadge.sm small{font-size:24px;opacity:.7}
+.speak.sm{width:120px!important;height:120px!important}
+#practice .sentence{font-size:22px;min-height:30px}
+.typebox{min-width:min(520px,90vw);min-height:74px;background:#fff;border:3px solid #CFE7E1;border-radius:18px;display:flex;align-items:center;justify-content:center;font:900 46px "Comic Sans MS","Chalkboard SE",var(--font);letter-spacing:4px;color:var(--ink);padding:4px 18px}
+.typebox .caret{width:3px;height:44px;background:var(--teal);margin-left:3px;animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+#fb{min-height:20px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.fbok{font:900 30px var(--font);color:#2EA493}
+.fbrow{display:flex;align-items:center;gap:12px}.fbrow .lbl{font-size:15px;color:#8A7F99;width:110px;text-align:right;font-weight:800}
+.fbw{font:900 36px "Comic Sans MS","Chalkboard SE",var(--font);letter-spacing:3px}.fbw .bad{color:#E2664A;text-decoration:line-through}.fbw .miss{color:#2EA493;text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:6px}
+.fbtip{background:#FFF3D6;border-radius:12px;padding:6px 14px;font-size:17px}
+.shake{animation:shk .4s}@keyframes shk{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.kb{display:flex;flex-direction:column;gap:7px;align-items:center;margin-top:4px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.kr{display:flex;gap:6px}.k{width:min(58px,8.6vw);height:56px;border-radius:12px;background:#fff;box-shadow:0 4px 0 #D9CFC3;font:800 24px var(--font);color:var(--ink);padding:0}
+.k.down{transform:translateY(3px);box-shadow:0 1px 0 #D9CFC3}.k.wide{width:min(90px,13vw);font-size:22px}.k.space{width:min(300px,40vw);font-size:17px;color:#8A7F99}.k.go{width:min(160px,22vw);background:var(--coral);color:#fff;box-shadow:0 4px 0 #D96A4C;font-size:20px}
 </style>
 </head>
 <body>
@@ -207,16 +222,17 @@ html,body{background:#E8D9BF url(../assets/library_bg.jpg) center/cover no-repea
 <!-- PRACTICE -->
 <section class="screen" id="practice">
   <div class="topbar"><button class="iconbtn" data-go="home"><img class="tci" src="../assets/icons/home.png" alt=""></button><div class="prog" id="prog"></div><div style="width:56px"></div></div>
-  <div class="col center grow lib-panel" style="gap:22px">
-    <div class="muted" style="font-size:20px;font-weight:800">Write number</div>
-    <div class="numbadge" id="pnum">1</div>
-    <button class="speak" id="speakBtn"><img class="tci" src="../assets/icons/speaker.png" alt=""></button>
-    <div class="row center">
-      <button class="big white" id="slowBtn" style="font-size:18px;padding:14px 22px">Slow</button>
-      <button class="big white" id="sentBtn" style="font-size:18px;padding:14px 22px">Show sentence</button>
+  <div class="col center grow lib-panel typepanel">
+    <div class="row center" style="gap:14px;align-items:center">
+      <div class="numbadge sm"><span id="pnum">1</span><small>/<span id="ptotal">6</span></small></div>
+      <button class="speak sm" id="speakBtn"><img class="tci" src="../assets/icons/speaker.png" alt=""></button>
+      <div class="col" style="gap:8px"><button class="big white" id="slowBtn" style="font-size:17px;padding:10px 18px">Slow</button><button class="big white" id="sentBtn" style="font-size:17px;padding:10px 18px">Show sentence</button></div>
     </div>
     <div class="sentence" id="psent" style="visibility:hidden"></div>
-    <button class="big coral" id="nextBtn">I wrote it!</button>
+    <div class="muted" id="typeHint" style="font-size:18px;font-weight:800">Listen, then type the word.</div>
+    <div class="typebox empty" id="typeBox"><span id="typed"></span><i class="caret"></i></div>
+    <div id="fb"></div>
+    <div class="kb" id="kb"></div>
   </div>
 </section>
 
@@ -282,9 +298,9 @@ html,body{background:#E8D9BF url(../assets/library_bg.jpg) center/cover no-repea
   <div style="font-size:22px;font-weight:900;color:#D96A4C">This one is tricky. Let's learn it!</div>
   <div class="fixword teachword" id="teachWord"></div>
   <div class="teachTip" id="teachTip"></div>
-  <div class="teachSteps"><span>Look</span><span>Say the letters</span><span>Copy it 3 times on scrap paper, then cover it</span></div>
-  <div class="muted" style="font-size:16px">You will write it again from memory at the end of this set.</div>
-  <div class="row center"><button class="big white" id="teachSpell" style="font-size:18px;padding:12px 22px">Spell it again</button><button class="big teal" id="teachDone">I copied it 3 times</button></div>
+  <div class="teachSteps"><span>Look</span><span>Say the letters</span><span>Spell it in your head 3 times</span></div>
+  <div class="muted" style="font-size:16px">You will type it from memory at the end of this set.</div>
+  <div class="row center"><button class="big white" id="teachSpell" style="font-size:18px;padding:12px 22px">Spell it again</button><button class="big teal" id="teachDone">I'm ready!</button></div>
 </div></div>
 <div class="ov" id="fixov"><div class="card col center" style="gap:16px">
   <div style="font-size:22px;font-weight:800">Let's fix it together!</div>
@@ -456,7 +472,6 @@ function renderHome(){
 }
 $('#startBtn').onclick=()=>{ if(!S.current && TC.guard()) return; if(!S.current){ const ids=pickGroup(); if(!ids.length){ msg('All words are done for today!<br>Ask Mum or Dad to add more words.'); return; }
   S.current={ id:uid(), ids, i:0, photoId:null, marks:{}, fixed:{}, started:Date.now() }; save(); }
-  if(S.current.stage==='check') return startCheck(); if(S.current.stage==='photo') return go('photo');
   startPractice(); };
 $('#toZoo').onclick=()=>go('zoo');
 $('#backTown').onclick=()=>{ location.href='../小镇.html'; };
@@ -496,24 +511,67 @@ async function teachWord(W){ return new Promise(async res=>{ const ov=$('#teacho
   $('#teachSpell').onclick=()=>utter([...W.w].join(', '),0.7);
   $('#teachDone').onclick=()=>{ ov.classList.remove('on'); res(); }; }); }
 
-/* ================= PRACTICE ================= */
-function curWord(){ return S.words[S.current.ids[S.current.i]]; }
-function startPractice(){ S.current.stage='write'; save(); go('practice'); showWord(); }
+/* ================= PRACTICE (typing; the computer checks) ================= */
+function norm(s){ return (s||'').trim().toLowerCase().replace(/[’`]/g,"'").replace(/\s+/g,' '); }
+function curId(){ const c=S.current; return c.order[c.pos]; }
+function curWord(){ return S.words[curId()]; }
+function startPractice(){ const c=S.current;
+  if(!c.order||c.stage==='photo'||c.stage==='check'){ c.order=c.ids.slice(); c.pos=0; c.marks={}; c.fixed={}; c.retested={}; }
+  c.stage='write'; c.typed=''; c.mode='answer'; save(); go('practice'); showWord(); }
+function lcsMarks(a,b){ // which letters of a and of b are part of the longest common subsequence
+  const n=a.length,m=b.length,d=Array.from({length:n+1},()=>Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--) for(let j=m-1;j>=0;j--) d[i][j]=a[i]===b[j]?d[i+1][j+1]+1:Math.max(d[i+1][j],d[i][j+1]);
+  const ka=Array(n).fill(false),kb=Array(m).fill(false); let i=0,j=0;
+  while(i<n&&j<m){ if(a[i]===b[j]){ ka[i]=kb[j]=true; i++; j++; } else if(d[i+1][j]>=d[i][j+1]) i++; else j++; }
+  return [ka,kb]; }
+function renderTyped(){ const c=S.current; $('#typed').textContent=c.typed||''; $('#typeBox').classList.toggle('empty',!c.typed); }
+function renderProg(){ const c=S.current; const done=c.ids.filter(id=>c.marks[id]!==undefined).length;
+  $('#prog').innerHTML=c.ids.map((_,k)=>`<i class="${k<done?'done':k===done?'cur':''}"></i>`).join('');
+  $('#pnum').textContent=Math.min(done+1,c.ids.length); $('#ptotal').textContent=c.ids.length; }
 async function showWord(){ const c=S.current, W=curWord(); c.taught=c.taught||{};
-  if(isHard(W)&&!c.taught[W.id]){ c.taught[W.id]=true; await teachWord(W); if(c.i<c.ids.length-1){ c.ids.splice(c.i,1); c.ids.push(W.id); } save(); return showWord(); }
-  $('#prog').innerHTML=c.ids.map((_,k)=>`<i class="${k<c.i?'done':k===c.i?'cur':''}"></i>`).join('');
-  $('#pnum').textContent=c.i+1; const sent=$('#psent'); sent.style.visibility='hidden';
+  if(isHard(W)&&!c.taught[W.id]&&c.marks[W.id]===undefined){ c.taught[W.id]=true; await teachWord(W); if(c.pos<c.order.length-1){ c.order.splice(c.pos,1); c.order.push(W.id); } save(); return showWord(); }
+  c.typed=''; c.mode=(c.marks[W.id]===undefined)?'answer':'retest'; renderTyped(); renderProg();
+  $('#fb').innerHTML=''; $('#typeHint').textContent='Listen, then type the word.';
+  const sent=$('#psent'); sent.style.visibility='hidden';
   const re=new RegExp('\\b'+W.w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i');
   sent.innerHTML = W.s ? esc(W.s).replace(re,'<u>&nbsp;</u>') : '';
   $('#sentBtn').style.display = W.s?'':'none';
-  $('#nextBtn').textContent = c.i===c.ids.length-1 ? (S.settings.photo?'I wrote it!':'I wrote it! Check') : 'I wrote it!';
   setTimeout(()=>sayWord(W),350); }
+function nextWord(){ const c=S.current; c.pos++; save();
+  if(c.pos<c.order.length) showWord(); else finishSession(); }
+async function submit(){ const c=S.current, W=curWord(); const t=norm(c.typed); if(!t) return;
+  speechSynthesis && speechSynthesis.cancel(); speaking=false;
+  const ok = t===norm(W.w);
+  if(c.mode==='copy'){ // copying the right spelling after a mistake (not scored)
+    if(ok){ c.fixed[W.id]=true; burst(innerWidth/2,innerHeight/2,'paw',6); $('#fb').innerHTML=`<div class="fbok">Well done! Remember it.</div>`;
+      if(!c.retested[W.id]){ c.retested[W.id]=true; c.order.push(W.id); } save(); await sleep(900); nextWord(); }
+    else { $('#fb').querySelector('.fbcopy')?.classList.add('shake'); setTimeout(()=>$('#fb').querySelector('.fbcopy')?.classList.remove('shake'),500); c.typed=''; renderTyped(); }
+    return; }
+  if(c.mode==='answer'){ c.marks[W.id]=ok; }
+  if(ok){ burst(innerWidth/2,innerHeight*0.45,['star','sparkle','paw'],8); $('#fb').innerHTML=`<div class="fbok">✓ ${esc(W.w)}</div>`; utter(c.mode==='retest'?'Yes! You remembered it.':['Great!','Correct!','Well done!','Yes!'][Math.floor(Math.random()*4)]); save(); await sleep(1100); nextWord(); return; }
+  // wrong: show her try against the right spelling, then she types it correctly once
+  const [ka,kb]=lcsMarks(t,norm(W.w));
+  const mine=[...t].map((ch,i)=>`<span class="${ka[i]?'':'bad'}">${esc(ch)}</span>`).join('');
+  const right=[...W.w].map((ch,i)=>`<span class="${kb[i]?'':'miss'}">${esc(ch)}</span>`).join('');
+  const tip=W.tip||TIPS[W.w]||TIPS[W.w.toLowerCase()];
+  $('#fb').innerHTML=`<div class="fbrow"><span class="lbl">You typed</span><span class="fbw mine">${mine}</span></div><div class="fbrow"><span class="lbl">Right spelling</span><span class="fbw fbcopy">${right}</span></div>${tip?`<div class="fbtip"><b>Memory trick:</b> ${esc(tip)}</div>`:''}`;
+  $('#typeHint').textContent='Now type it the right way.'; c.mode='copy'; c.typed=''; renderTyped(); save();
+  await utter('Almost! It is spelled: '+[...W.w].join(', '),0.75); }
+function typeKey(k){ const c=S.current; if(!c||!$('#practice').classList.contains('on')) return;
+  if(k==='enter') return submit();
+  if(k==='back'){ c.typed=(c.typed||'').slice(0,-1); renderTyped(); return; }
+  if((c.typed||'').length>=24) return; c.typed=(c.typed||'')+k; renderTyped(); }
+function buildKb(){ const rows=['qwertyuiop','asdfghjkl','zxcvbnm'];
+  $('#kb').innerHTML=rows.map((r,i)=>`<div class="kr">${[...r].map(ch=>`<button class="k" data-k="${ch}">${ch}</button>`).join('')}${i===2?`<button class="k wide" data-k="back">⌫</button>`:''}</div>`).join('')
+    +`<div class="kr"><button class="k" data-k="'">'</button><button class="k" data-k="-">-</button><button class="k space" data-k=" ">space</button><button class="k go" data-k="enter">Check ✓</button></div>`; }
+buildKb();
+$('#kb').addEventListener('pointerdown',e=>{ const b=e.target.closest('[data-k]'); if(!b) return; e.preventDefault(); b.classList.add('down'); setTimeout(()=>b.classList.remove('down'),120); typeKey(b.dataset.k); });
+document.addEventListener('keydown',e=>{ if(!$('#practice').classList.contains('on')) return; if(document.querySelector('.ov.on,#tc-guide')) return; if(e.metaKey||e.ctrlKey||e.altKey) return;
+  if(e.key==='Enter'){ e.preventDefault(); typeKey('enter'); } else if(e.key==='Backspace'){ e.preventDefault(); typeKey('back'); }
+  else if(/^[a-zA-Z'\- ]$/.test(e.key)){ e.preventDefault(); typeKey(e.key===' '?' ':e.key.toLowerCase()); } });
 $('#speakBtn').onclick=()=>sayWord(curWord());
 $('#slowBtn').onclick=()=>sayWord(curWord(),true);
 $('#sentBtn').onclick=()=>{ $('#psent').style.visibility='visible'; };
-$('#nextBtn').onclick=e=>{ const c=S.current; speechSynthesis && speechSynthesis.cancel(); speaking=false;
-  burst(e.clientX,e.clientY,['sparkle','star'],6);
-  if(c.i<c.ids.length-1){ c.i++; save(); showWord(); } else if(S.settings.photo){ c.stage='photo'; save(); preparePhoto(); go('photo'); } else { c.photoId=null; startCheck(); } };
 
 /* ================= PHOTO ================= */
 let photoBlob=null;
@@ -743,7 +801,7 @@ function pSettings(){ loadVoices(); const vs=voices;
   <div class="pcard"><h3>朗读声音</h3><select id="sVoice"><option value="">自动（优先新西兰/澳洲/英式口音）</option>${vs.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)} (${v.lang})</option>`).join('')}</select>
     <div class="row" style="margin-top:10px"><span>语速</span><input type="range" id="sRate" min="0.5" max="1.1" step="0.05" value="${S.settings.rate}" style="flex:1"><span id="sRateV">${S.settings.rate}</span><button class="btn ghost" id="sTest">试听</button></div>
     <div class="muted" style="font-size:13px;margin-top:6px">iPad「设置 → 辅助功能 → 朗读内容 → 声音 → 英语」里可以下载更自然的增强版声音（如 Karen、Daniel、Siri 声音），下载后这里就能选。</div></div>
-  <div class="pcard"><h3>拍照对答案</h3><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="sPhoto" ${S.settings.photo?'checked':''} style="width:22px;height:22px">写完后拍照/选照片上传（需要摄像头或从手机传图）。关闭时孩子直接对着纸检查。</label></div>
+  <div class="pcard" style="display:none"><h3>拍照对答案</h3><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="sPhoto" ${S.settings.photo?'checked':''} style="width:22px;height:22px">写完后拍照/选照片上传（需要摄像头或从手机传图）。关闭时孩子直接对着纸检查。</label></div>
   <div class="pcard"><h3>每组单词数</h3><select id="sSize">${[4,5,6,8,10].map(n=>`<option ${n===S.settings.groupSize?'selected':''}>${n}</option>`).join('')}</select></div>
   <div class="pcard"><h3>难度（混合出题）</h3><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn ghost" id="sDn">− 简单一点</button><b id="sMix" style="font-size:18px">${mixLabel(diffOf())}</b><button class="btn ghost" id="sUp">+ 难一点</button></div><div class="muted" style="font-size:13px;margin-top:6px">每组新词按这个比例混合出。会自动调整：新词全对 → 难一小步，并在下一组加 1 个更高一级的"挑战词"；错 1–2 个 → 保持；错 3 个以上或一半以上 → 简单一小步。第一次就写对的词直接算掌握，60 天后抽查。</div></div>
   <div class="pcard"><h3>新词来源</h3>${['BOOK','T1','T2','T3','T4'].map(k=>`<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" data-src="${k}" ${S.settings.sources[k]?'checked':''} style="width:22px;height:22px">${SRC_LABEL[k]}</label>`).join('')}
@@ -776,7 +834,7 @@ function pSettings(){ loadVoices(); const vs=voices;
   S.settings=Object.assign(freshState().settings,S.settings||{}); S.settings.sources=Object.assign({BOOK:true,T1:true,T2:true,T3:true,T4:true},S.settings.sources); ['NZ1','NZ2','NZ3','NZ4','UK2'].forEach(k=>delete S.settings.sources[k]); if(!S.level) S.level=2;
   mergeBuiltins(); save();
   if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
-  await TC.ready; TC.startTimer(); { const pt=document.getElementById('paperTip'); if(pt) pt.innerHTML=TC.icon('pencil')+' '+TC.L('先准备好<b>纸和笔</b>：听到单词就写在纸上，写完一组再一起核对答案。','Get <b>paper and a pencil</b> ready: write each word on paper when you hear it, then check your answers at the end.'); } go('home');
+  await TC.ready; TC.startTimer(); { const pt=document.getElementById('paperTip'); if(pt) pt.innerHTML=TC.icon('star')+' '+TC.L('听到单词，就用<b>键盘</b>把它打出来，电脑会马上告诉你对不对。','Listen to each word and <b>type it</b> on the keyboard. The computer checks it straight away.'); } go('home');
   if(location.hash==='#parent'){ history.replaceState(null,'',location.pathname); if(await TC.parentPass()){ go('parent'); return; } }
   if(TC.guard()) return;
   TC.guide(TC.GUIDES.spelling);
