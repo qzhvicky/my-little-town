@@ -365,7 +365,7 @@ async function passBook(b,ok,n){ const B=bk(b.id), first=!B.passed; if(first) B.
    <div style="font-size:20px">测试答对 ${ok}/${n}${learnt?` · 学会了 <span class="hanzi" style="color:var(--red);font-size:30px">${(B.marked||[]).join('')}</span>`:''}</div>
    <div class="chip" style="font-size:22px">${TC.icon('coin')} +${TC.fmt(cents)}　·　我认识 ${knownCount()} 个字</div>
    ${first&&next?`<div style="font-size:22px;font-weight:900;color:#2E8B74">${TC.L('新书打开了：'+bookLabel(next,' '),'New book unlocked: '+bookLabel(next))}《${esc(next.t)}》</div>`:''}
-   ${r.allDoneNow?`<div style="font-size:20px;font-weight:900;color:#E2683F">今天的任务全部完成！奖励 ${TC.fmt(r.bonus)} + 1 个印章</div>`:''}
+   ${r.allDoneNow?`<div style="font-size:20px;font-weight:900;color:#E2683F">${TC.L(`今天的任务全部完成！奖励 ${TC.fmt(r.bonus)} + 1 个印章`,`All today's tasks done! Bonus ${TC.fmt(r.bonus)} + 1 stamp`)}</div>`:''}
    <div style="display:flex;gap:14px"><button class="big red" id="toWall">回书墙</button><button class="big white" id="toTown2"><img class="tci" src="../assets/icons/home.png" alt=""> 回小镇</button></div>`;
   if(first) setTimeout(()=>$('#rc')?.classList.add('go'),400);
   burst(innerWidth/2,innerHeight/3,['coin','star','lantern','sparkle'],18); panda(['了不起的小书童！','这本书变成彩色的啦！','熊猫先生为你骄傲！'][Math.floor(Math.random()*3)]);
@@ -379,7 +379,7 @@ async function rereadDone(m){ const b=curBook, B=bk(b.id); go('play');
   const t=TC.today(), fresh=B.rereadOn!==t; B.rereadOn=t; B.readTimes=(B.readTimes||0)+1; const cents=fresh?60:0; if(cents) TC.earn(cents,`书院重读《${b.t}》`); const r=TC.taskDone('chinese'); await TC.saveNow();
   $('#stepName').textContent='重读'; $('#dots').innerHTML='';
   $('#stage').innerHTML=`<img class="result-cover" src="${IMG(b)}" alt=""><h1>又读了一遍！</h1><div style="font-size:20px">《${esc(b.t)}》你已经读了 ${B.readTimes} 次</div>${cents?`<div class="chip" style="font-size:22px">${TC.icon('coin')} +${TC.fmt(cents)}</div>`:''}
-   ${r.allDoneNow?`<div style="font-size:20px;font-weight:900;color:#E2683F">今天的任务全部完成！奖励 ${TC.fmt(r.bonus)} + 1 个印章</div>`:''}<button class="big red" id="toWall">回书墙</button>`;
+   ${r.allDoneNow?`<div style="font-size:20px;font-weight:900;color:#E2683F">${TC.L(`今天的任务全部完成！奖励 ${TC.fmt(r.bonus)} + 1 个印章`,`All today's tasks done! Bonus ${TC.fmt(r.bonus)} + 1 stamp`)}</div>`:''}<button class="big red" id="toWall">回书墙</button>`;
   say('又读了一遍，真棒！'); $('#toWall').onclick=()=>TC.afterReward(()=>go('home')); }
 
 /* ---------- review of due characters ---------- */
@@ -388,7 +388,7 @@ $('#reviewBtn').onclick=async()=>{ if(TC.guard()) return; const rev=dueChars().s
   const cents=60+good*15; TC.earn(cents,'书院复习'); const r=TC.taskDone('chinese'); await TC.saveNow();
   $('#stepName').textContent='完成'; $('#dots').innerHTML='';
   $('#stage').innerHTML=`<img src="../assets/ruby_cheer.webp" style="height:220px"><h1>复习完成！</h1><div style="font-size:22px">${rev.length} 个字，一次答对 ${good} 个</div><div class="hanzi" style="font-size:56px;letter-spacing:10px;color:var(--red)">${rev.join('')}</div><div class="chip" style="font-size:22px">${TC.icon('coin')} +${TC.fmt(cents)}</div>
-   ${r.allDoneNow?`<div style="font-size:20px;font-weight:900;color:#E2683F">今天的任务全部完成！奖励 ${TC.fmt(r.bonus)} + 1 个印章</div>`:''}<button class="big red" id="toWall">回书墙</button>`;
+   ${r.allDoneNow?`<div style="font-size:20px;font-weight:900;color:#E2683F">${TC.L(`今天的任务全部完成！奖励 ${TC.fmt(r.bonus)} + 1 个印章`,`All today's tasks done! Bonus ${TC.fmt(r.bonus)} + 1 stamp`)}</div>`:''}<button class="big red" id="toWall">回书墙</button>`;
   say('复习完成！'); $('#toWall').onclick=()=>TC.afterReward(()=>go('home')); };
 
 /* ---------- parent ---------- */

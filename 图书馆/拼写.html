@@ -646,10 +646,10 @@ async function showReward(cents, tr, lvChange){ go('reward');
   const box=$('#rwBox');
   box.innerHTML=`<div class="col center" style="gap:8px"><img src="../assets/outfits/${TC.state.outfit}.webp" style="height:220px">
     <div style="font-size:20px;font-weight:800">钱包：${TC.fmt(TC.state.coins)}</div>
-    ${tr.allDoneNow?`<div style="font-size:22px;font-weight:900;color:#E2683F">今天的任务全部完成！奖励 ${TC.fmt(tr.bonus)}</div>`:''}${tr.stamp?`<div style="font-size:22px;font-weight:900;color:#B5651D">${TC.L('得到 1 个印章！','You got a stamp!')}</div>`:''}<div style="font-size:18px">${eggLine()}</div></div>`;
+    ${tr.allDoneNow?`<div style="font-size:22px;font-weight:900;color:#E2683F">${TC.L(`今天的任务全部完成！奖励 ${TC.fmt(tr.bonus)}`,`All today's tasks done! Bonus ${TC.fmt(tr.bonus)}`)}</div>`:''}${tr.stamp?`<div style="font-size:22px;font-weight:900;color:#B5651D">${TC.L('得到 1 个印章！','You got a stamp!')}</div>`:''}<div style="font-size:18px">${eggLine()}</div></div>`;
   const pb=$('#toPark'); if(pb) pb.onclick=()=>TC.hatchShow().then(()=>showRewardEgg());
   if(TC.eggsAvailable()>0) setTimeout(()=>TC.hatchShow().then(()=>showRewardEgg()), lvChange>0?3200:1800);
-  setTimeout(()=>TC.speakZh(`赚了${Math.floor(cents/100)}块${cents%100?Math.round(cents%100/10)+'角':''}！`+(tr.allDoneNow?'今天的任务全部完成啦！':'')), lvChange>0?2500:400);
+  setTimeout(()=>(TC.lang()==='en'?TC.speak(`You earned ${TC.fmt(cents)}!`+(tr.allDoneNow?' All of today\'s tasks are done!':''),'en-NZ'):TC.speakZh(`赚了${Math.floor(cents/100)}块${cents%100?Math.round(cents%100/10)+'角':''}！`+(tr.allDoneNow?'今天的任务全部完成啦！':''))), lvChange>0?2500:400);
 }
 $('#again').onclick=()=>{ TC.afterReward(()=>$('#startBtn').click()); };
 $('#rwTown').onclick=()=>{ TC.afterReward(()=>{ location.href='../小镇.html'; }); };

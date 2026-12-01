@@ -483,7 +483,7 @@ async function openShop(kind='mix'){ if(TC.guard()) return; go('play'); const us
   $('#stage').innerHTML=`<img src="../assets/outfits/${T.outfit}.webp" style="height:220px" onerror="this.remove()"><h1>6 单都做完啦！</h1>
    <div style="font-size:22px">一次就做对 <b style="color:var(--pink-d)">${good}</b> 单</div><div class="chip" style="font-size:24px">${TC.icon('coin')} +${TC.fmt(cents)}</div>
    ${msgs.map(m=>`<div style="font-size:21px;font-weight:900;color:#2E8B74">${esc(m)}</div>`).join('')}
-   ${tr.allDoneNow?`<div style="font-size:21px;font-weight:900;color:#E2683F">今天的任务全部完成！奖励 ${TC.fmt(tr.bonus)} + 1 个印章</div>`:''}
+   ${tr.allDoneNow?`<div style="font-size:21px;font-weight:900;color:#E2683F">${TC.L(`今天的任务全部完成！奖励 ${TC.fmt(tr.bonus)} + 1 个印章`,`All today's tasks done! Bonus ${TC.fmt(tr.bonus)} + 1 stamp`)}</div>`:''}
    <div style="display:flex;gap:14px"><button class="big pink" id="again">再来 6 单</button><button class="big white" id="toShop">回店里</button></div>`;
   burst(innerWidth/2,innerHeight/3,['coin','cupcake','cupcake','sparkle'],18); say(`打烊啦！今天一次做对${good}单`+(msgs.length?'，还解锁了新东西！':''));
   $('#again').onclick=()=>TC.afterReward(()=>openShop(kind)); $('#toShop').onclick=()=>TC.afterReward(()=>go('home')); }
@@ -501,7 +501,7 @@ async function otherShift(kind){ const S= kind==='time'?B.time:B.frac, max=kind=
   $('#stage').innerHTML=`<img src="../assets/outfits/${T.outfit}.webp" style="height:220px" onerror="this.remove()"><h1>6 单都做完啦！</h1>
    <div style="font-size:22px">一次就做对 <b style="color:var(--pink-d)">${good}</b> 单</div><div class="chip" style="font-size:24px">${TC.icon('coin')} +${TC.fmt(cents)}</div>
    ${up?`<div style="font-size:21px;font-weight:900;color:#2E8B74">升级啦！下一关：${LV[S.lv].name}</div>`:''}
-   ${tr.allDoneNow?`<div style="font-size:21px;font-weight:900;color:#E2683F">今天的任务全部完成！奖励 ${TC.fmt(tr.bonus)} + 1 个印章</div>`:''}
+   ${tr.allDoneNow?`<div style="font-size:21px;font-weight:900;color:#E2683F">${TC.L(`今天的任务全部完成！奖励 ${TC.fmt(tr.bonus)} + 1 个印章`,`All today's tasks done! Bonus ${TC.fmt(tr.bonus)} + 1 stamp`)}</div>`:''}
    <div style="display:flex;gap:14px"><button class="big pink" id="again">再来 6 单</button><button class="big white" id="toShop">回店里</button></div>`;
   burst(innerWidth/2,innerHeight/3,['coin','cupcake','cupcake','sparkle'],18); say(`打烊啦！今天一次做对${good}单`+(up?'，还升级了！':''));
   $('#again').onclick=()=>TC.afterReward(()=>openShop(kind)); $('#toShop').onclick=()=>TC.afterReward(()=>go('home')); }
