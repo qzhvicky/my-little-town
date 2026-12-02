@@ -81,13 +81,16 @@ function fresh(){ return { v:1, created:today(), pin:null, childName:'',
   stamps:[], eggsOpened:0, diary:[], notes:[], tasks:{}, time:{}, extra:{}, ledger:[],
   settings:{ goal:'balanced', custom:{spelling:1,shop:1,chinese:1,math:1}, minutes:20, bedtime:'', shopLevel:1 } }; }
 let T=null;
-const ready=(async()=>{ try{ T=await kvGet('state'); }catch(e){ T=null; }
+let LOAD_FAILED=false;
+const ready=(async()=>{ try{ T=await kvGet('state'); }catch(e){ T=null; LOAD_FAILED=true; }
+  if(LOAD_FAILED){ // never overwrite saved progress with a blank town just because reading failed once
+    setTimeout(()=>{ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483600;background:rgba(40,30,50,.7);display:flex;align-items:center;justify-content:center;font:800 22px system-ui;color:#fff;text-align:center;padding:30px'; d.innerHTML=(LANG==='en'?'The town could not load your progress just now.<br>Please close this tab and open the game again.':'小镇这次没能读到你的进度。<br>请关掉这个页面，重新打开游戏。'); document.body&&document.body.appendChild(d); },300); }
   if(!T) T=fresh();
   T.settings=Object.assign(fresh().settings,T.settings||{}); T.diary=T.diary||[]; T.notes=T.notes||[];
   if(T.settings.lang&&T.settings.lang!==LANG){ try{ localStorage.setItem('mlt_lang',T.settings.lang); }catch(e){} if(!T.settings.langSynced){ T.settings.langSynced=1; } }
   await migrateSpelling(); tourInit(); return T; })();
-let saveTimer; function save(){ clearTimeout(saveTimer); saveTimer=setTimeout(()=>kvPut('state',T).catch(()=>{}),120); }
-function saveNow(){ clearTimeout(saveTimer); return kvPut('state',T); }
+let saveTimer; function save(){ if(LOAD_FAILED) return; clearTimeout(saveTimer); saveTimer=setTimeout(()=>kvPut('state',T).catch(()=>{}),120); }
+function saveNow(){ if(LOAD_FAILED) return Promise.resolve(); clearTimeout(saveTimer); return kvPut('state',T); }
 
 /* 拼写游戏旧数据：换成小镇币，已解锁的小动物搬到宠物乐园 */
 async function migrateSpelling(){
