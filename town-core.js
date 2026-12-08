@@ -250,7 +250,7 @@ function guard(){ if(overtime()){ showNight(); return true; } return false; }
 
 /* ---------- PIN (shared by every game) ---------- */
 function askPin(){ return new Promise(res=>{ css(); const setting=!T.pin; let entry='', first=null;
-  const o=document.createElement('div'); o.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(40,30,60,.55);display:flex;align-items:center;justify-content:center;font-family:ui-rounded,system-ui,"PingFang SC"';
+  const o=document.createElement('div'); o.className='tc-parentzone'; o.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(40,30,60,.55);display:flex;align-items:center;justify-content:center;font-family:ui-rounded,system-ui,"PingFang SC"';
   o.innerHTML=`<div style="background:#fff;border-radius:26px;padding:24px 28px;text-align:center;width:340px;color:#3B3049"><div style="font-size:22px;font-weight:800" id="tp-t">${setting?'设置家长密码':'家长密码'}</div><div id="tp-s" style="color:#8A7F99;margin-top:6px;min-height:20px">${setting?'第一次使用，请设一个 4 位数字密码':''}</div><div id="tp-d" style="display:flex;gap:14px;justify-content:center;margin:16px 0"></div><div id="tp-k" style="display:grid;grid-template-columns:repeat(3,76px);gap:10px;justify-content:center"></div><button id="tp-c" style="margin-top:14px;border:none;background:#F1EAE2;border-radius:12px;padding:10px 18px;font-weight:700">取消</button></div>`;
   document.body.appendChild(o); const dots=()=>{ o.querySelector('#tp-d').innerHTML=[0,1,2,3].map(k=>`<i style="width:20px;height:20px;border-radius:50%;background:${k<entry.length?'#3B3049':'#EDE3D8'}"></i>`).join(''); };
   o.querySelector('#tp-k').innerHTML=[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>`<button data-k="${k}" style="height:64px;border:none;border-radius:16px;background:#FFF6EC;font-size:26px;font-weight:800;${k===''?'visibility:hidden':''}">${k}</button>`).join('');
@@ -270,7 +270,7 @@ const CJK=/[㐀-鿿]/;
 function lang(){ return LANG; }
 function setLang(l){ LANG=l; try{ localStorage.setItem('mlt_lang',l); }catch(e){} if(T){ T.settings.lang=l; save(); } }
 function L(zh,en){ return LANG==='en'&&en!=null?en:zh; }
-const I18N_SKIP_BASE='script,style,textarea,input,[data-zh],#parent,#pParent,#pMail .letter .txt,.tc-zh';
+const I18N_SKIP_BASE='script,style,textarea,input,[data-zh],#parent,#pParent,#lf,#pinov,.tc-parentzone,#pMail .letter .txt,.tc-zh';
 function trText(str){ const D=window.I18N_EN; if(!D) return null; const k=str.trim(); if(!k) return null;
   if(Object.prototype.hasOwnProperty.call(D.exact,k)) return str.replace(k,D.exact[k]);
   for(const [re,rep] of D.re){ re.lastIndex=0; if(re.test(k)){ re.lastIndex=0; let r=k.replace(re,rep); r=r.replace(/《[^》]*》|[\u3400-\u9fff]+/g,w=>w[0]==='《'?w:(Object.prototype.hasOwnProperty.call(D.exact,w)?D.exact[w]:w)); return str.replace(k,r); } }
@@ -284,11 +284,37 @@ function trNode(n){ if(LANG!=='en'||!window.I18N_EN) return;
   const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT); let x; const list=[];
   while((x=w.nextNode())) list.push(x);
   list.forEach(x=>{ if(x.nodeType===3) trNode(x); else ['placeholder','title'].forEach(a=>{ const v=x.getAttribute(a); if(v&&CJK.test(v)&&!skipEl(x)){ const t=trText(v); if(t!=null) x.setAttribute(a,t); } }); }); }
+/* ---------- parent-centre language (can differ from the child's game language) ---------- */
+function plang(){ return (T&&T.settings&&T.settings.parentLang)||LANG; }
+function PL(zh,en){ return plang()==='en'&&en!=null?en:zh; }
+const PZONE='#pParent,#parent,#lf,#pinov,.tc-parentzone';
+const PSKIP='script,style,textarea,input,[data-zh],.tc-zh,.kidtext';
+function trTextP(str){ const P=window.I18N_PARENT; const k=str.trim(); if(!k) return null;
+  if(P){ if(Object.prototype.hasOwnProperty.call(P.exact,k)) return str.replace(k,P.exact[k]);
+    for(const [re,rep] of P.re){ re.lastIndex=0; if(re.test(k)){ re.lastIndex=0; return str.replace(k,k.replace(re,rep)); } } }
+  return trText(str); }
+function trPNode(n){ if(plang()!=='en'||!window.I18N_EN) return;
+  const inZone=el=>el&&el.closest&&el.closest(PZONE), skip=el=>el&&el.closest&&el.closest(PSKIP);
+  if(n.nodeType===3){ const el=n.parentElement; if(!inZone(el)||skip(el)) return; const v=n.nodeValue; if(!v||!CJK.test(v)) return; const t=trTextP(v); if(t!=null&&t!==v) n.nodeValue=t; else if(window.__onMissing) window.__onMissing('P:'+v.trim()); return; }
+  if(n.nodeType!==1) return;
+  const roots=inZone(n)?[n]:[...n.querySelectorAll(PZONE)];
+  roots.forEach(r=>{ const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT); let x; const list=[r]; while((x=w.nextNode())) list.push(x);
+    list.forEach(x=>{ if(x.nodeType===3) trPNode(x); else if(!skip(x)) ['placeholder','title'].forEach(a=>{ const v=x.getAttribute(a); if(v&&CJK.test(v)){ const t=trTextP(v); if(t!=null) x.setAttribute(a,t); } }); }); }); }
+function startParentTranslator(){ if(plang()!=='en') return;
+  const load=src=>new Promise(r=>{ const sc=document.createElement('script'); sc.src=ROOT+'/'+src; sc.onload=r; sc.onerror=r; (document.head||document.documentElement).appendChild(sc); });
+  (async()=>{ if(!window.I18N_EN) await load('i18n-en.js'); if(!window.I18N_PARENT) await load('i18n-parent.js');
+    trPNode(document.body); new MutationObserver(ms=>{ for(const m of ms){ if(m.type==='characterData') trPNode(m.target); else m.addedNodes.forEach(trPNode); } }).observe(document.body,{childList:true,subtree:true,characterData:true}); })(); }
+function plangSwitch(){ const en=plang()==='en';
+  return `<span class="tc-plang" style="display:inline-flex;border-radius:999px;background:#F1EAE2;padding:3px;gap:2px;font:800 14px system-ui;vertical-align:middle"><button data-plang="zh" style="border:none;border-radius:999px;padding:6px 12px;cursor:pointer;${en?'background:none;color:#8A7F99':'background:#fff;color:#3B3049'}">中文</button><button data-plang="en" style="border:none;border-radius:999px;padding:6px 12px;cursor:pointer;${en?'background:#fff;color:#3B3049':'background:none;color:#8A7F99'}">English</button></span>`; }
+document.addEventListener('click',async e=>{ const b=e.target.closest('[data-plang]'); if(!b) return; if(!T) return; T.settings.parentLang=b.dataset.plang; await saveNow();
+  try{ sessionStorage.setItem('parentOK',String(Date.now())); }catch(x){} location.hash='#parent'; location.reload(); });
+
 function startTranslator(){ if(LANG!=='en') return; document.documentElement.lang='en';
   const go=()=>{ trNode(document.body); if(document.title&&CJK.test(document.title)){ const t=trText(document.title); if(t) document.title=t; }
     new MutationObserver(ms=>{ for(const m of ms){ if(m.type==='characterData') trNode(m.target); else m.addedNodes.forEach(trNode); } }).observe(document.body,{childList:true,subtree:true,characterData:true}); };
   if(window.I18N_EN) go(); else { const sc=document.createElement('script'); sc.src=ROOT+'/i18n-en.js'; sc.onload=go; (document.head||document.documentElement).appendChild(sc); } }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',startTranslator); else startTranslator();
+ready.then(()=>{ const go=()=>{ document.querySelectorAll('.plbox').forEach(e=>e.innerHTML=plangSwitch()); startParentTranslator(); }; if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go(); });
 
 /* ---------- speech ----------
    1) pre-recorded files made on the Mac with the high-quality voices (Yue / Zoe) → 配音/<key>.m4a, listed in 配音/index.js
@@ -417,6 +443,64 @@ function guide(def,{auto=true,btn=true}={}){ guideCss();
     const left=document.documentElement.dataset.musPos==='left'; b.style[left?'left':'right']='76px'; b.onclick=()=>guideShow(def); document.body.appendChild(b); }
   const seen=T&&T.guideSeen&&T.guideSeen[def.key]; const vet=T&&T.tour&&T.tour.skip;
   if(auto&&!seen&&!vet) return guideShow(def); return Promise.resolve(); }
+/* ---------- badges: graduation medals for each game, shown on the wall in Ruby's room ---------- */
+const BADGE_GAMES=[
+ {g:'time',icon:'clock',color:'#3D8FD1',zh:'面包店 · 看时间',en:'Bakery · Telling Time'},
+ {g:'frac',icon:'cupcake',color:'#E06C9F',zh:'面包店 · 分数',en:'Bakery · Fractions'}];
+const BADGE_YEARS=[3,4,5,6];
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const BADGE_BONUS={3:200,4:200,5:300,6:500};
+function badgeId(g,y){ return g+'-y'+y; }
+function badgeInfo(id){ const [g,y]=id.split('-y'); const G=BADGE_GAMES.find(x=>x.g===g); return G?{id,g,y:+y,G}:null; }
+function badgesOf(){ return (T&&T.badges)||{}; }
+function hasBadge(id){ return !!badgesOf()[id]; }
+function medalSVG(id,earned=true,size=120){ const b=badgeInfo(id); if(!b) return ''; const c=earned?b.G.color:'#CFC6BC', gold=b.y===6, rim=earned?(gold?'#F2B705':'#FFFFFF'):'#EDE6DE';
+  const uid='m'+Math.random().toString(36).slice(2,7);
+  return `<svg class="medal${earned?'':' locked'}" viewBox="0 0 120 150" width="${size}" height="${size*1.25}" aria-label="${esc(L(b.G.zh,b.G.en))} Year ${b.y}">
+   <path d="M38 6 L56 70 L44 74 L30 10Z" fill="${earned?'#E2546F':'#DDD5CC'}"/><path d="M82 6 L64 70 L76 74 L90 10Z" fill="${earned?'#4A7FD4':'#D3CBC2'}"/>
+   <circle cx="60" cy="92" r="50" fill="${rim}" stroke="${earned?'rgba(0,0,0,.12)':'#C8BFB5'}" stroke-width="2"/>
+   <circle cx="60" cy="92" r="43" fill="${c}"/>
+   <circle cx="60" cy="84" r="25" fill="#fff" opacity="${earned?1:.6}"/>
+   ${earned?`<image href="${ROOT}/assets/icons/${b.G.icon}.png" x="43" y="67" width="34" height="34"/>`:`<text x="60" y="95" text-anchor="middle" font-size="30" font-weight="900" fill="#BDB3A8" font-family="system-ui">?</text>`}
+   <rect x="30" y="112" width="60" height="18" rx="9" fill="${earned?'rgba(255,255,255,.92)':'#E8E1D9'}"/>
+   <text x="60" y="125.5" text-anchor="middle" font-size="12.5" font-weight="900" fill="${earned?b.G.color:'#A99F94'}" font-family="ui-rounded,system-ui">YEAR ${b.y}</text>
+   ${gold&&earned?`<path id="${uid}" d="M60 42 l4 9 10 1 -7.5 7 2 10 -8.5 -5 -8.5 5 2 -10 -7.5 -7 10 -1z" fill="#F2B705" stroke="#fff" stroke-width="1.5"/>`:''}</svg>`; }
+function badgeCss(){ if(document.getElementById('tc-badge-css')) return; const s=document.createElement('style'); s.id='tc-badge-css'; s.textContent=`
+.tcb-ov{position:fixed;inset:0;z-index:2147481000;background:rgba(40,28,56,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:ui-rounded,"SF Pro Rounded","PingFang SC",system-ui,sans-serif;color:#3B3049;animation:tcgIn .25s}
+.tcb-card{background:#FFF8EE;border-radius:28px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:26px 30px;max-width:min(920px,96vw);max-height:92vh;overflow:auto;position:relative;text-align:center}
+.tcb-card h2{margin:4px 0 6px;font-size:30px}.tcb-x{position:absolute;top:12px;right:14px;width:42px;height:42px;border-radius:50%;border:none;background:#F1EAE2;font:900 22px system-ui;cursor:pointer}
+.tcb-btns{display:flex;gap:12px;justify-content:center;margin-top:16px;flex-wrap:wrap}.tcb-btns button{font:900 19px ui-rounded,system-ui;border:none;border-radius:999px;padding:12px 24px;cursor:pointer;background:#F1EAE2;color:#5A4A3C}.tcb-btns .go{background:#FF8A6B;color:#fff;box-shadow:0 4px 0 #D96A4C}
+.tcb-pop .medal{animation:tcbPop .9s cubic-bezier(.3,1.6,.5,1) both;filter:drop-shadow(0 8px 14px rgba(0,0,0,.25))}@keyframes tcbPop{from{transform:scale(.2) rotate(-30deg);opacity:0}}
+.tcb-row{display:flex;align-items:center;gap:14px;padding:12px 6px;border-top:2px dashed #EADFD2;text-align:left}.tcb-row:first-of-type{border-top:none}
+.tcb-row .nm{width:170px;font-weight:900;font-size:17px;flex:0 0 auto}.tcb-row .ms{display:flex;gap:10px;flex-wrap:wrap}
+.tcb-m{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:#8A7F99;cursor:pointer;background:none;border:none;padding:0}.tcb-m .medal.locked{opacity:.75}
+.tcb-cert{width:min(760px,92vw);aspect-ratio:1.414;background:#FFFDF5;border:14px solid #F2D7A6;outline:3px solid #D9AE63;outline-offset:-24px;border-radius:10px;padding:5% 7%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6%;font-family:Georgia,"Songti SC",serif;color:#4A3424;position:relative}
+.tcb-cert .t1{font-size:clamp(22px,4.4vw,40px);font-weight:900;letter-spacing:.06em;color:#9A5B2B}.tcb-cert .nm{font-size:clamp(26px,5.4vw,52px);font-weight:900;border-bottom:2px solid #D9AE63;padding:0 30px 4px;font-family:"Comic Sans MS","Chalkboard SE","Kaiti SC",cursive}
+.tcb-cert .tx{font-size:clamp(14px,2.2vw,21px);line-height:1.6;text-align:center}.tcb-cert .ft{display:flex;justify-content:space-between;width:100%;align-items:flex-end;margin-top:2%;font-size:clamp(12px,1.8vw,16px)}
+.tcb-cert .sig{display:flex;align-items:center;gap:8px}.tcb-cert .sig img{height:clamp(50px,9vw,86px)}
+@media print{ body>*:not(.tcb-print){display:none!important} .tcb-print{position:static!important;background:none!important;padding:0!important} .tcb-print .tcb-btns,.tcb-print .tcb-x{display:none!important} .tcb-print .tcb-card{box-shadow:none;background:none;max-height:none} }`; document.head.appendChild(s); }
+function certHTML(id){ const b=badgeInfo(id), rec=badgesOf()[id]||{d:today()}; const nm=esc(T.childName||'');
+  return `<div class="tcb-cert"><div class="t1">${L('毕 业 证 书','CERTIFICATE')}</div><div style="font-size:clamp(13px,1.9vw,18px)">${L('兹证明','This certifies that')}</div><div class="nm">${nm||'&nbsp;'}</div>
+   <div class="tx">${L(`完成了动物小镇「${b.G.zh}」<b>Year ${b.y}</b> 的全部关卡，<br>表现出色，特发此证！`,`has completed every level of <b>${b.G.en}</b> at <b>Year ${b.y}</b><br>in My Little Town. Well done!`)}</div>
+   <div class="ft"><div>${L('日期','Date')}：${rec.d}</div>${medalSVG(id,true,70)}<div class="sig"><img src="${ROOT}/assets/teachers/mayor.webp" alt=""><div>${L('大象镇长','Mayor Elephant')}<br><span style="font-family:'Comic Sans MS',cursive;font-size:1.3em">M. Elephant</span></div></div></div></div>`; }
+function showCert(id){ badgeCss(); const o=document.createElement('div'); o.className='tcb-ov tcb-print'; o.innerHTML=`<div class="tcb-card" style="padding:18px"><button class="tcb-x">×</button>${certHTML(id)}<div class="tcb-btns"><button class="pr">${L('打印','Print')}</button><button class="go ok">${L('好的','OK')}</button></div></div>`;
+  document.body.appendChild(o); const close=()=>o.remove(); o.querySelector('.tcb-x').onclick=close; o.querySelector('.ok').onclick=close; o.querySelector('.pr').onclick=()=>window.print(); }
+// award a badge once; returns a promise that resolves when the child closes the celebration
+function awardBadge(id,why){ return new Promise(res=>{ const b=badgeInfo(id); if(!b||hasBadge(id)) return res(false);
+  T.badges=T.badges||{}; T.badges[id]={d:today()}; const bonus=BADGE_BONUS[b.y]||200; earn(bonus,'徽章：'+b.G.zh+' Year '+b.y); save();
+  badgeCss(); const o=document.createElement('div'); o.className='tcb-ov';
+  o.innerHTML=`<div class="tcb-card tcb-pop" style="width:min(560px,92vw)"><div style="font-size:18px;font-weight:900;color:#B07A3C">${b.y===6?L('小学毕业啦！','Primary school graduate!'):L('毕业啦！','You graduated!')}</div>${medalSVG(id,true,150)}
+    <h2>${esc(L(b.G.zh,b.G.en))} · Year ${b.y}</h2><div style="font-size:18px;line-height:1.6">${why||''}<br>${L(`奖励 <b>${fmt(bonus)}</b>，徽章已经挂到<b>小屋的墙上</b>啦！`,`Bonus <b>${fmt(bonus)}</b>. Your badge is now on the <b>wall in your room</b>!`)}</div>
+    <div class="tcb-btns"><button class="cert">${L('看毕业证','See certificate')}</button><button class="go ok">${L('太棒了！','Yay!')}</button></div></div>`;
+  document.body.appendChild(o);
+  speakZh(L(`毕业啦！你拿到了${b.G.zh} Year ${b.y} 的徽章！`,`You graduated! You earned the ${b.G.en} Year ${b.y} badge!`));
+  o.querySelector('.cert').onclick=()=>showCert(id); o.querySelector('.ok').onclick=()=>{ o.remove(); res(true); }; }); }
+function openBadgeWall(){ badgeCss(); const B=badgesOf(); const n=Object.keys(B).length; const o=document.createElement('div'); o.className='tcb-ov';
+  o.innerHTML=`<div class="tcb-card" style="width:min(900px,96vw)"><button class="tcb-x">×</button><h2>${L('我的徽章墙','My Badge Wall')}</h2>
+   <div style="color:#8A7F99;margin-bottom:10px">${n?L(`已经得到 ${n} 枚徽章。点一枚看毕业证。`,`${n} badge${n>1?'s':''} so far. Tap one to see its certificate.`):L('还没有徽章。把一个游戏的最高关连续答对 5 次，就能毕业拿到徽章！','No badges yet. Get 5 in a row on the top level of a game to graduate and earn one!')}</div>
+   ${BADGE_GAMES.map(G=>`<div class="tcb-row"><div class="nm">${esc(L(G.zh,G.en))}</div><div class="ms">${BADGE_YEARS.map(y=>{ const id=badgeId(G.g,y), e=!!B[id]; return `<button class="tcb-m" data-b="${id}" ${e?'':'disabled'}>${medalSVG(id,e,64)}<span>${e?B[id].d:(y===3?L('还没毕业','Not yet'):L('即将开放','Coming soon'))}</span></button>`; }).join('')}</div></div>`).join('')}
+   <div style="color:#8A7F99;font-size:14px;margin-top:10px">${L('更多游戏的徽章（书院、图书馆、杂货店、健身房、日记）即将加入。','Badges for more games are coming soon.')}</div></div>`;
+  document.body.appendChild(o); o.querySelector('.tcb-x').onclick=()=>o.remove(); o.onclick=e=>{ if(e.target===o) o.remove(); const m=e.target.closest('[data-b]'); if(m&&!m.disabled) showCert(m.dataset.b); }; }
 /* ---------- background music: one looping track per place (assets/music/<name>.mp3) ---------- */
 let BG=null, BGname=null, duckN=0, bgWant=null;
 function musicOn(){ return T&&T.settings&&T.settings.music!==false; }
@@ -556,6 +640,6 @@ async function backupImport(file){
   try{ for(const [k,v] of Object.entries(data.ls||{})) localStorage.setItem(k,v); }catch(e){}
   return data;
 }
-window.TownCore = { GUIDES, TOUR, TEACHERS, tourActive, tourMark, teacherImg, teacherName, guide, guideShow, offlineStatus, offlineDownload, ONLINE_SITE, backupExport, backupImport, diaryOpen, icon, ico, bgm, setMusic, musicOn, musicVol, setArea, addStamp, stampsToward, hatchShow, ready, get state(){ return T; }, save, saveNow, today, fmt, earn, spend, GAMES, GOALS, tasksToday, allDone, taskDone, eggsAvailable, STAMPS_PER_EGG,
+window.TownCore = { plang, PL, plangSwitch, BADGE_GAMES, BADGE_YEARS, badgeId, hasBadge, medalSVG, awardBadge, openBadgeWall, showCert, GUIDES, TOUR, TEACHERS, tourActive, tourMark, teacherImg, teacherName, guide, guideShow, offlineStatus, offlineDownload, ONLINE_SITE, backupExport, backupImport, diaryOpen, icon, ico, bgm, setMusic, musicOn, musicVol, setArea, addStamp, stampsToward, hatchShow, ready, get state(){ return T; }, save, saveNow, today, fmt, earn, spend, GAMES, GOALS, tasksToday, allDone, taskDone, eggsAvailable, STAMPS_PER_EGG,
   startTimer, usedSec, limitSec, remainingSec, overtime, guard, afterReward, showNight, showBanner, askPin, parentPass, lang, setLang, L, trText, speak, speakZh, speakEn, stopSpeech, voiceKey, animalStyle, ROOT };
 })();

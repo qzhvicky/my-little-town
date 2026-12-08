@@ -81,10 +81,15 @@ textarea{width:100%;min-height:300px;border:none;background:transparent;resize:n
 .entry{background:#fff;border-radius:20px;padding:16px 18px;margin-bottom:12px;box-shadow:0 4px 0 #EFE3D2}
 .entry .h{display:flex;gap:10px;align-items:center;font-weight:800;color:var(--soft);font-size:15px;margin-bottom:6px}
 .entry .t{font:21px/1.6 var(--hand);white-space:pre-wrap;user-select:text;-webkit-user-select:text}
+#wallFrame{position:absolute;left:36.2%;top:11.5%;width:13.6%;height:19%;cursor:pointer;z-index:6;border-radius:6px}
+#wallFrame:hover,#wallFrame.has{box-shadow:0 0 0 3px rgba(255,214,120,.0),0 0 26px 6px rgba(255,214,120,.55)}
+#wallMedals{position:absolute;left:34%;top:30.6%;width:18%;display:flex;justify-content:center;gap:.5%;z-index:6;cursor:pointer;pointer-events:auto}
+#wallMedals .medal{width:3.1vw;height:auto;max-width:44px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25));animation:swing 3.2s ease-in-out infinite;transform-origin:50% 0}
+#wallMedals .medal:nth-child(2n){animation-delay:-1.4s}@keyframes swing{50%{transform:rotate(5deg)}}
 </style>
 </head>
 <body>
-<div id="room"><div id="scene"><canvas id="sky"></canvas><div class="glow"></div><div id="pet"><div class="bd"><i></i></div></div><div id="petName"></div></div></div>
+<div id="room"><div id="scene"><canvas id="sky"></canvas><div class="glow"></div><div id="pet"><div class="bd"><i></i></div></div><div id="petName"></div><div id="wallFrame" title="My badges"></div><div id="wallMedals"></div></div></div>
 <div id="top"><span class="grow"></span><button class="pill" id="bookBtn">My Diary</button><button class="pill" id="byeBtn">去睡觉</button></div>
 <div id="card"></div>
 
@@ -160,6 +165,12 @@ function place(){ const r=sceneRect(); const c=$('#sky'); c.style.left=WIN.x*100
   const P=PETPOS||PET; $('#pet').style.left=(P.x*100-5.5)+'%'; $('#pet').style.top=(P.y*100-10)+'%'; $('#petName').style.left=P.x*100+'%'; $('#petName').style.top=(P.y*100+9)+'%';
   drawSky(); }
 addEventListener('resize',place);
+/* ---------- badge wall: the painting on the wall opens it; earned medals hang under it ---------- */
+function drawWall(){ const B=(T&&T.badges)||{}; const ids=Object.keys(B).sort((a,b)=>B[a].d<B[b].d?-1:1).slice(-6);
+  $('#wallMedals').innerHTML=ids.map(id=>TC.medalSVG(id,true,40)).join(''); $('#wallFrame').classList.toggle('has',ids.length>0); }
+$('#wallFrame').onclick=()=>{ TC.openBadgeWall(); };
+$('#wallMedals').onclick=()=>{ TC.openBadgeWall(); };
+
 let twinkleT=0;
 function consState(n=T.diary.length){ const idx=Math.floor(n/STARS_PER), lit=n%STARS_PER; return {idx, cons:CONS[idx%CONS.length], lit, done:idx}; }
 function drawSky(extraGlow){ if(!T) return; const c=$('#sky'), x=c.getContext('2d'); const W=c.width,H=c.height; x.clearRect(0,0,W,H);
@@ -253,7 +264,7 @@ function openLetters(){ const list=(T.notes||[]).slice().reverse();
 
 /* ---------- boot ---------- */
 let petId=0;
-(async()=>{ T=await TC.ready; T.diary=T.diary||[]; T.notes=T.notes||[]; TC.tourMark('diary'); setTimeout(()=>TC.guide(TC.GUIDES.diary),1500);
+(async()=>{ T=await TC.ready; T.diary=T.diary||[]; T.notes=T.notes||[]; TC.tourMark('diary'); drawWall(); setTimeout(()=>TC.guide(TC.GUIDES.diary),1500);
   const h=new Date().getHours()*60+new Date().getMinutes();
   if(!TC.diaryOpen()){ dayMode(); return; }
   const pool=T.animals.length?T.animals:[0]; petId=pool[Math.floor((Date.now()/864e5))%pool.length];

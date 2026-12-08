@@ -161,7 +161,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:6px;borde
 .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#1E7D6F;color:#fff;font-weight:900;border-radius:999px;padding:10px 22px;z-index:99999;box-shadow:0 6px 20px rgba(0,0,0,.2);animation:popIn .3s}
 .rep td,.rep th{padding:6px 10px;text-align:left;border-bottom:1px solid #F1EAE2;font-size:15px}
 .rep th{color:#9A8577}
-.rep{width:100%;border-collapse:collapse}.rep th{position:sticky;top:0;background:#fff}
+.rep{width:100%;border-collapse:collapse}.rep tr.subj td{background:#FFF3E2;color:#B07A3C;font-weight:900;font-size:14px;letter-spacing:.05em;padding:5px 10px}.rep .what{color:#9A8B80;font-size:13px;font-weight:600;margin-top:2px;max-width:230px}.rep th{position:sticky;top:0;background:#fff}
 .pc h4{margin:16px 0 6px;font-size:16px;color:#7A6455}
 .dash{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:6px}
 .dash div{background:#FFF7EE;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
@@ -295,7 +295,7 @@ html[lang=en] .slab{font-size:calc(min(100vw,100vh*1.777)*.0155);letter-spacing:
 <section class="panel" id="pTour"><div class="sheet" style="width:min(760px,100%);height:auto;max-height:100%"><header><h2>新手任务</h2><span style="flex:1"></span><button class="close" data-close>×</button></header><div class="body" id="tourBody"></div></div></section>
 <section class="panel" id="pTasks"><div class="sheet" style="width:min(760px,100%);height:auto;max-height:100%"><header><h2>今日任务</h2><span style="flex:1"></span><button class="close" data-close>×</button></header><div class="body" id="taskBody"></div></div></section>
 <section class="panel" id="pMail"><div class="sheet" style="width:min(820px,100%)"><header><h2>我的信箱</h2><span style="flex:1"></span><button class="close" data-close>×</button></header><div class="body" id="mailBody"></div></div></section>
-<section class="panel" id="pParent"><div class="sheet"><header><h2>家长中心</h2><span style="flex:1"></span><button class="close" data-close>×</button></header><div class="body" id="parentBody"></div></div></section>
+<section class="panel" id="pParent"><div class="sheet"><header><h2>家长中心</h2><span style="flex:1"></span><span id="plangBox" style="margin-right:10px"></span><button class="close" data-close>×</button></header><div class="body" id="parentBody"></div></div></section>
 <section class="panel" id="pPay"><div class="sheet" style="width:min(900px,100%)"><header><h2 id="payTitle">付钱</h2><span style="flex:1"></span><button class="close" id="payClose">×</button></header><div class="body" id="payBody"></div></div></section>
 
 <div id="shopScene" data-x><div class="sc" id="shopSc">
@@ -592,7 +592,7 @@ const GNAME={spelling:'拼单词',shop:'杂货店当店员',chinese:'书院认�
 const AREA_NAME={spelling:'拼单词',chinese:'书院',math:'面包店',diary:'日记',shop:'当店员',gym:'健身房',town:'小镇里玩'};
 const LEARN_AREAS=['spelling','chinese','math','diary','shop'];
 const fmtMin=sec=>{ const m=Math.round(sec/60); return m>=60?`${Math.floor(m/60)} 小时 ${m%60} 分`:`${m} 分钟`; };
-function openParent(){ const s=T.settings; const d0=TC.today();
+function openParent(){ const s=T.settings; const d0=TC.today(); $('#plangBox').innerHTML=TC.plangSwitch();
   const tb=T.timeBy||{}; const sumBy=(days,pred)=>days.reduce((a,d)=>a+Object.entries(tb[d]||{}).filter(([k])=>pred(k)).reduce((x,[,v])=>x+v,0),0);
   const allDays=Object.keys(T.time||{}).filter(d=>(T.time[d]||0)>0).sort();
   const totalSec=allDays.reduce((a,d)=>a+(T.time[d]||0),0), learnSec=sumBy(Object.keys(tb),k=>LEARN_AREAS.includes(k)), gymSec=sumBy(Object.keys(tb),k=>k==='gym');
@@ -620,6 +620,7 @@ function openParent(){ const s=T.settings; const d0=TC.today();
     <button class="btn ghost" id="add10">今天加 10 分钟</button></div>
   <div class="pc"><h3>今天学了什么</h3><div id="repBox" class="muted">读取中…</div>
     <div class="muted" style="font-size:13px;margin-top:6px">「− / +」和每个游戏详情页里的难度是同一个设置：在这里改，详情页也跟着变；反过来也一样。游戏自己也会按表现自动调。</div></div>
+  <div class="pc"><h3>徽章</h3>${(()=>{ const B=T.badges||{}; const ids=Object.keys(B); return ids.length?`<div style="display:flex;gap:14px;flex-wrap:wrap">${ids.map(id=>{ const [g,y]=id.split('-y'); const G=TC.BADGE_GAMES.find(x=>x.g===g)||{}; return `<div style="text-align:center;font-size:13px">${TC.medalSVG(id,true,54)}<div style="font-weight:800">${PL(G.zh,G.en)} · Year ${y}</div><div class="muted">${B[id].d}</div></div>`; }).join('')}</div>`:`<div class="muted">${PL('还没有徽章。看时间、分数在最高关连续答对 5 次就毕业，得到 Year 3 徽章。','No badges yet. 5 in a row on the top level of Telling Time or Fractions earns the Year 3 badge.')}</div>`; })()}<div style="margin-top:8px"><button class="btn ghost" id="openWall">${PL('打开徽章墙','Open badge wall')}</button></div></div>
   <div class="pc"><h3>最近记录</h3><div style="max-height:320px;overflow:auto"><table class="rep"><tr><th>日期</th><th>玩了</th><th>学习</th>${tasks.map(t=>`<th>${GNAME[t.game]||t.name}</th>`).join('')}<th>任务全完成</th></tr>${activeDays.map(d=>{ const lt=LEARN_AREAS.reduce((a,k)=>a+((tb[d]||{})[k]||0),0); const tk=T.tasks[d]||{}; const all=tasks.length&&tasks.every(t=>(tk[t.game]||0)>=t.need);
       return `<tr><td>${d.slice(5)}</td><td>${Math.round((T.time[d]||0)/60)} 分</td><td>${tb[d]?Math.round(lt/60)+' 分':'—'}</td>${tasks.map(t=>`<td>${tk[t.game]||''}</td>`).join('')}<td>${all?'✓':''}</td></tr>`; }).join('')||'<tr><td colspan="9" class="muted">还没有记录</td></tr>'}</table></div></div>
   <div class="pc"><h3>设置</h3>
@@ -640,7 +641,7 @@ function openParent(){ const s=T.settings; const d0=TC.today();
     <div style="margin:8px 0 4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" id="offDl">下载离线包</button><span id="offMsg" class="muted" style="font-size:14px"></span></div>
     <div id="offBar" style="display:none;height:10px;background:#f0e4d6;border-radius:6px;overflow:hidden;max-width:420px"><div style="height:100%;width:0;background:#7bbf8e"></div></div></div>
     <h4>零花钱记录</h4><div style="max-height:220px;overflow:auto"><table>${T.ledger.slice(-40).reverse().map(l=>`<tr><td>${l.d.slice(5)}</td><td>${esc(l.why)}</td><td style="color:${l.c>=0?'#1E7D6F':'#B4421F'}">${l.c>=0?'+':''}${TC.fmt(l.c)}</td></tr>`).join('')}</table></div>
-    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="gift">发 $5 奖励</button><button class="btn ghost" id="pinChange">修改家长密码</button><button class="btn ghost" id="redoSetup">重新做首次设置</button></div><div style="max-width:460px;margin-top:22px">${aboutHTML()}</div></div>`;
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="gift">发 $5 奖励</button><button class="btn ghost" id="pinChange">修改家长密码</button><button class="btn ghost" id="redoSetup">重新做首次设置</button></div><div style="max-width:460px;margin-top:22px">${aboutHTML(true)}</div></div>`;
   $$('input[name=goal]').forEach(r=>r.onchange=()=>{ s.goal=r.value; $('#customBox').style.display=s.goal==='custom'?'':'none'; TC.save(); });
   $$('[data-c]').forEach(i=>i.onchange=()=>{ s.custom[i.dataset.c]=Math.max(0,+i.value||0); TC.save(); });
   $('#mins').onchange=e=>{ s.minutes=Math.max(0,+e.target.value||0); TC.save(); };
@@ -652,7 +653,7 @@ function openParent(){ const s=T.settings; const d0=TC.today();
   $('#redoSetup').onclick=()=>{ T.setupDone=null; TC.saveNow().then(()=>location.reload()); };
   $('#add10').onclick=()=>{ T.extra[d0]=(T.extra[d0]||0)+10; TC.save(); savedToast(); openParent(); };
   $('#gift').onclick=()=>{ TC.earn(500,'家长奖励'); savedToast(); openParent(); };
-  $('#pinChange').onclick=async()=>{ T.pin=null; await TC.askPin(); };
+  $('#pinChange').onclick=async()=>{ T.pin=null; await TC.askPin(); }; if($('#openWall')) $('#openWall').onclick=()=>TC.openBadgeWall();
   $('#bkExport').onclick=async()=>{ $('#bkMsg').textContent='正在打包…'; try{ await TC.backupExport(); $('#bkMsg').textContent='✓ 已下载备份文件（在「下载」文件夹里）'; }catch(e){ $('#bkMsg').textContent='导出失败：'+e.message; } };
   $('#bkImport').onclick=()=>$('#bkFile').click();
   if(TC.ONLINE_SITE){ $('#offBox').style.display=''; TC.offlineStatus().then(st=>{ if(st.have) $('#offMsg').textContent=`✓ 已下载（${st.have.at.slice(0,10)}${st.have.fail?`，有 ${st.have.fail} 个文件没下好，可以再点一次`:''}）${st.standalone?'':' · 还没添加到主屏幕'}`; });
@@ -707,25 +708,40 @@ function spellState(){ return new Promise(res=>{ try{ const r=indexedDB.open('sp
   r.onupgradeneeded=()=>{ r.transaction.abort(); res(null); };
   r.onsuccess=()=>{ const db=r.result; if(!db.objectStoreNames.contains('kv')){ db.close(); return res(null); } const q=db.transaction('kv').objectStore('kv').get('state'); q.onsuccess=()=>{ res(q.result||null); db.close(); }; q.onerror=()=>res(null); }; }catch(e){ res(null); } }); }
 const TIME_LV=['','整点','半点','一刻钟','五分钟','烤多久（经过时间）'], FR_LV=['','一半（二分之一）','二分之一和四分之一','几分之一（2/3/4）','几分之几','比大小'], SHOP_LV=['','整元，从 $10 找零','元和角','两样相加再找零'];
+const TIME_LV_EN=['','O\'clock','Half past','Quarter hours','Five minutes','How long (elapsed time)'], FR_LV_EN=['','Halves','Halves and quarters','Unit fractions (2/3/4)','Fractions of a whole','Comparing'], SHOP_LV_EN=['','Whole dollars, change from $10','Dollars and cents','Two items plus change'];
+const PL=(zh,en)=>TC.PL(zh,en);
 async function todayReport(){ const d=TC.today(); const rows=[]; const ab=(k,lo,hi,v)=>`<span class="adj"><button data-adj="${k}:-1" ${v<=lo?'disabled':''}>−</button><button data-adj="${k}:1" ${v>=hi?'disabled':''}>+</button></span>`;
+  const notPlayed=PL('今天没玩','Not played today');
+  const add=(o)=>rows.push(o);
+  // English
   const S=await spellState();
-  if(S){ const ss=(S.sessions||[]).filter(x=>x.date===d); const it=ss.flatMap(x=>x.items); const dv=spellDiff(S); const el=$('#dWords'); if(el) el.textContent=Object.values(S.words||{}).filter(W=>W.mastered).length;
-    rows.push(['拼单词', ss.length?`${ss.length} 组 · ${it.length} 个词 · 写对 ${it.filter(i=>i.ok).length}${it.some(i=>!i.ok)?` · 错：${it.filter(i=>!i.ok).map(i=>esc(i.w)).join(', ')}`:''}`:'今天没玩', `混合出题 ${spellMixLabel(dv)}`, ab('spell',6,24,dv), '图书馆/拼写.html#parent']); }
-  else { rows.push(['拼单词','还没开始玩','','', '图书馆/拼写.html#parent']); const el=$('#dWords'); if(el) el.textContent='0'; }
-  const Z=T.zh||{}; const ch=Object.entries(Z.chars||{}); const books=Object.entries(Z.books||{}).filter(([k,v])=>v.passed===d).map(([k])=>(window.BOOKS_T||{})[k]||('第'+k+'本'));
-  const newL=ch.filter(([c,s])=>s.learnedOn===d).map(([c])=>c), newK=ch.filter(([c,s])=>s.knownOn===d).length, known=ch.filter(([c,s])=>s.known).length;
-  rows.push(['书院认字', (newL.length||books.length||newK)?`${books.length?`读通 ${books.join('、')} · `:''}新学 ${newL.length} 字${newL.length?`（${newL.join('')}）`:''} · 新认识 ${newK} 字`:'今天没玩', `共认识 ${known} 字（按复习自动安排）`, '', '书院/认字.html#parent']);
-  const Bk=T.bake||{tables:[2,5,10],time:{lv:1},frac:{lv:1},sessions:[]}; const bs=(Bk.sessions||[]).filter(x=>x.d===d);
-  const by=k=>{ const ss=bs.filter(x=>k.includes(x.kind)); const its=ss.flatMap(x=>x.items); return its.length?`${its.filter(i=>i.ok).length}/${its.length} 一次做对`:'今天没玩'; };
-  rows.push(['面包店 · 乘除', by(['mul','div','mix']), `乘法表 ×${Bk.tables.slice().sort((a,b)=>a-b).join(' ×')}`, ab('mul',1,9,Bk.tables.length), '面包店/烘焙.html#parent']);
-  rows.push(['面包店 · 看时间', by(['time']), `第 ${Bk.time.lv} 关：${TIME_LV[Bk.time.lv]}`, ab('time',1,5,Bk.time.lv), '面包店/烘焙.html#parent']);
-  rows.push(['面包店 · 分数', by(['frac']), `第 ${Bk.frac.lv} 关：${FR_LV[Bk.frac.lv]}`, ab('frac',1,5,Bk.frac.lv), '面包店/烘焙.html#parent']);
-  const sh=(T.ledger||[]).filter(l=>l.d===d&&/找零|小店员|营业/.test(l.why)&&!/面包店/.test(l.why));
-  rows.push(['杂货店当店员', sh.length?`当店员 ${sh.length} 轮`:'今天没当店员', `${T.settings.shopLevel} 级：${SHOP_LV[T.settings.shopLevel]}`, ab('shop',1,3,T.settings.shopLevel), '']);
-  const gy=(T.ledger||[]).filter(l=>l.d===d&&/健身房/.test(l.why)).length; rows.push(['健身房', gy?`锻炼了 ${gy} 次`:'今天没去', `练成 ${Object.values((T.gym||{}).done||{}).filter(v=>v>=3).length} 个动作`, '', '']);
+  if(S){ const ss=(S.sessions||[]).filter(x=>x.date===d); const it=ss.flatMap(x=>x.items); const dv=spellDiff(S); const el=$('#dWords'); if(el) el.textContent=Object.values(S.words||{}).filter(W=>W.mastered).length; const bad=it.filter(i=>!i.ok).map(i=>esc(i.w)).join(', ');
+    add({subj:'en',name:PL('图书馆 · 拼单词','Library · Spelling'),what:PL('听写常用英文单词，记住拼法','Hear common English words and spell them'),today:ss.length?PL(`${ss.length} 组 · ${it.length} 个词 · 对 ${it.filter(i=>i.ok).length}`,`${ss.length} set(s) · ${it.length} words · ${it.filter(i=>i.ok).length} right`)+(bad?PL(` · 错：${bad}`,` · wrong: ${bad}`):''):notPlayed,level:PL(`混合出题 ${spellMixLabel(dv)}`,`Mix ${spellMixLabel(dv)}`),adj:ab('spell',6,24,dv),link:'图书馆/拼写.html#parent'}); }
+  else { add({subj:'en',name:PL('图书馆 · 拼单词','Library · Spelling'),what:PL('听写常用英文单词，记住拼法','Hear common English words and spell them'),today:PL('还没开始玩','Not started yet'),level:'',adj:'',link:'图书馆/拼写.html#parent'}); const el=$('#dWords'); if(el) el.textContent='0'; }
   const dy=(T.diary||[]).find(e=>e.d===d); const waiting=(T.diary||[]).filter(e=>e.shared&&!(T.notes||[]).some(n=>n.about===e.d)).length;
-  rows.push(['日记', dy?`写了 ${dy.words||0} 个词${dy.shared?' · 给妈妈看了':' · 只给自己看'}`:'今天还没写', waiting?`<b style="color:#E2683F">${waiting} 篇等你回信</b>`:'都回过了', `<button class="btn" data-diary="reply">回信</button>`, 'diary']);
-  return `<table class="rep rep2"><tr><th>游戏</th><th>今天</th><th>现在的难度</th><th>调整</th><th></th></tr>${rows.map(r=>`<tr><td style="white-space:nowrap;font-weight:900">${r[0]}</td><td>${r[1]}</td><td class="muted">${r[2]}</td><td>${r[3]}</td><td>${r[4]==='diary'?`<button class="btn ghost" data-diary="all">详情 →</button>`:r[4]?`<button class="btn ghost" data-goto="${r[4]}">详情 →</button>`:''}</td></tr>`).join('')}</table>`; }
+  add({subj:'en',name:PL('小屋 · 写日记','My Room · Diary'),what:PL('用英文写自己的一天，练表达和书写','Write about the day in English'),today:dy?PL(`写了 ${dy.words||0} 个词`,`${dy.words||0} words`)+(dy.shared?PL(' · 给妈妈看了',' · shared with you'):PL(' · 只给自己看',' · kept private')):PL('今天还没写','Not written yet'),level:waiting?`<b style="color:#E2683F">${PL(`${waiting} 篇等你回信`,`${waiting} waiting for your reply`)}</b>`:PL('都回过了','All replied'),adj:`<button class="btn" data-diary="reply">${PL('回信','Reply')}</button>`,link:'diary'});
+  // Chinese
+  const Z=T.zh||{}; const ch=Object.entries(Z.chars||{}); const books=Object.entries(Z.books||{}).filter(([k,v])=>v.passed===d).map(([k])=>(window.BOOKS_T||{})[k]||PL('第'+k+'本','Book '+k));
+  const newL=ch.filter(([c,s])=>s.learnedOn===d).map(([c])=>c), newK=ch.filter(([c,s])=>s.knownOn===d).length, known=ch.filter(([c,s])=>s.known).length;
+  add({subj:'zh',name:PL('书院 · 认汉字','Chinese School · Characters'),what:PL('读中文小故事，认识和复习汉字','Read little Chinese stories, learn and review characters'),today:(newL.length||books.length||newK)?(books.length?PL(`读通 ${books.join('、')} · `,`Finished ${books.join(', ')} · `):'')+PL(`新学 ${newL.length} 字`,`${newL.length} new`)+(newL.length?`（${newL.join('')}）`:'')+PL(` · 新认识 ${newK} 字`,` · ${newK} now known`):notPlayed,level:PL(`共认识 ${known} 字（按复习自动安排）`,`${known} characters known (reviews scheduled automatically)`),adj:'',link:'书院/认字.html#parent'});
+  // Maths
+  const Bk=T.bake||{tables:[2,5,10],time:{lv:1},frac:{lv:1},sessions:[]}; const bs=(Bk.sessions||[]).filter(x=>x.d===d);
+  const by=k=>{ const ss=bs.filter(x=>k.includes(x.kind)); const its=ss.flatMap(x=>x.items); return its.length?PL(`${its.filter(i=>i.ok).length}/${its.length} 一次做对`,`${its.filter(i=>i.ok).length}/${its.length} right first time`):notPlayed; };
+  const gradTag=g=>TC.hasBadge(TC.badgeId(g,3))?` <b style="color:#2E8B74">· ${PL('Year 3 已毕业 ✓','Year 3 graduated ✓')}</b>`:'';
+  add({subj:'ma',name:PL('面包店 · 乘除法','Bakery · Times & Division'),what:PL('乘法表和平均分，按盘装点心','Times tables and sharing equally, tray by tray'),today:by(['mul','div','mix']),level:PL(`乘法表 ×${Bk.tables.slice().sort((a,b)=>a-b).join(' ×')}`,`Tables ×${Bk.tables.slice().sort((a,b)=>a-b).join(' ×')}`),adj:ab('mul',1,9,Bk.tables.length),link:'面包店/烘焙.html#parent'});
+  add({subj:'ma',name:PL('面包店 · 看时间','Bakery · Telling Time'),what:PL('读钟表、拨时间、算烤了多久','Read clocks, set times, work out how long'),today:by(['time']),level:PL(`第 ${Bk.time.lv} 关：${TIME_LV[Bk.time.lv]}`,`Level ${Bk.time.lv}: ${TIME_LV_EN[Bk.time.lv]}`)+gradTag('time'),adj:ab('time',1,5,Bk.time.lv),link:'面包店/烘焙.html#parent'});
+  add({subj:'ma',name:PL('面包店 · 分数','Bakery · Fractions'),what:PL('把蛋糕平均分，认识和比较分数','Cut cakes into equal parts, name and compare fractions'),today:by(['frac']),level:PL(`第 ${Bk.frac.lv} 关：${FR_LV[Bk.frac.lv]}`,`Level ${Bk.frac.lv}: ${FR_LV_EN[Bk.frac.lv]}`)+gradTag('frac'),adj:ab('frac',1,5,Bk.frac.lv),link:'面包店/烘焙.html#parent'});
+  const sh=(T.ledger||[]).filter(l=>l.d===d&&/找零|小店员|营业/.test(l.why)&&!/面包店/.test(l.why));
+  add({subj:'ma',name:PL('杂货店 · 当店员','Shop · Till Work'),what:PL('算总价和找零，认识钱币','Add up prices, give change, know coins and notes'),today:sh.length?PL(`当店员 ${sh.length} 轮`,`${sh.length} shift(s)`):notPlayed,level:PL(`${T.settings.shopLevel} 级：${SHOP_LV[T.settings.shopLevel]}`,`Level ${T.settings.shopLevel}: ${SHOP_LV_EN[T.settings.shopLevel]}`),adj:ab('shop',1,3,T.settings.shopLevel),link:''});
+  // Movement
+  const gy=(T.ledger||[]).filter(l=>l.d===d&&/健身房/.test(l.why)).length;
+  add({subj:'pe',name:PL('健身房 · 跟练','Gym · Workout'),what:PL('跟着动作练协调和体能','Follow the moves for coordination and fitness'),today:gy?PL(`锻炼了 ${gy} 次`,`${gy} workout(s)`):notPlayed,level:PL(`练成 ${Object.values((T.gym||{}).done||{}).filter(v=>v>=3).length} 个动作`,`${Object.values((T.gym||{}).done||{}).filter(v=>v>=3).length} moves learned`),adj:'',link:''});
+  const SUBJ={en:PL('英文','English'),zh:PL('中文','Chinese'),ma:PL('数学','Maths'),pe:PL('运动','Movement')};
+  let html=`<table class="rep rep2"><tr><th>${PL('游戏','Game')}</th><th>${PL('今天','Today')}</th><th>${PL('现在的难度','Current level')}</th><th>${PL('调整','Adjust')}</th><th></th></tr>`;
+  ['en','zh','ma','pe'].forEach(sj=>{ const rs=rows.filter(r=>r.subj===sj); if(!rs.length) return;
+    html+=`<tr class="subj"><td colspan="5">${SUBJ[sj]}</td></tr>`+rs.map(r=>`<tr><td><div style="font-weight:900;white-space:nowrap">${r.name}</div><div class="what">${r.what}</div></td><td>${r.today}</td><td class="muted">${r.level}</td><td>${r.adj}</td><td>${r.link==='diary'?`<button class="btn ghost" data-diary="all">${PL('详情 →','Details →')}</button>`:r.link?`<button class="btn ghost" data-goto="${r.link}">${PL('详情 →','Details →')}</button>`:''}</td></tr>`).join(''); });
+  return html+`</table>`; }
+
 
 /* ---- diary details: read-only, every page by date (newest first), Mum's replies under the page they answer ---- */
 function openDiaryParent(){ const list=(T.diary||[]).slice().sort((a,b)=>(b.ts||Date.parse(b.d))-(a.ts||Date.parse(a.d)));
@@ -822,8 +838,8 @@ async function tourPrize(){ if(!T.tour||!T.tour.prize) return false; T.tour.priz
 function tourWatch(){ updateTourChip(); if(!T.tour) return; if(T.tour.prize&&!$('.panel.on')){ tourPrize(); return; }
   if(T.tour.just&&!$('.panel.on')&&!document.getElementById('tc-guide')){ const t=TC.TOUR.find(x=>x.id===T.tour.just); T.tour.just=null; TC.save(); if(t) tourToast(TC.L(`新手任务完成：${t.zh}  +$0.50`,`Newcomer task done: ${t.en}  +$0.50`)); } }
 /* ---------- about / contact ---------- */
-const APP_VER='1.3', APP_DATE='2026-11-26', FEEDBACK='sfycnz@gmail.com';
-function aboutHTML(){ const L=TC.L;
+const APP_VER='1.4', APP_DATE='2026-11-26', FEEDBACK='sfycnz@gmail.com';
+function aboutHTML(p){ const L=p?TC.PL:TC.L;
   return `<div class="about"><h3>${L('关于动物小镇','About My Little Town')}</h3>
   <div class="tag">${L('一个妈妈为女儿做的学习小镇：拼单词、认汉字、做数学、跳舞健身、写日记。','A learning town a mum made for her daughter: spelling, Chinese characters, maths, dance and fitness, and a diary.')}</div>
   <div class="row"><b>${L('意见反馈','FEEDBACK')}</b>${L('发现 bug 或有建议，欢迎写信：','Found a bug or have an idea? Write to:')}<br><a href="mailto:${FEEDBACK}?subject=${encodeURIComponent('My Little Town 动物小镇')}">${FEEDBACK}</a></div>
