@@ -479,7 +479,7 @@ const BADGE_GAMES=[
 const BADGE_YEARS=[1,2,3,4];   // tiers (kept under the old export name)
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const BADGE_BONUS={1:200,2:200,3:300,4:500};
-const BADGE_IMG={}; ['time','frac','mul'].forEach(g=>[1,2,3,4].forEach(t=>BADGE_IMG[g+'-'+t]=true));   // drawn badges (ChatGPT, 2026-12-09) at assets/badges/<id>.webp
+const BADGE_IMG={}; ['time','frac','mul','zh','spell'].forEach(g=>[1,2,3,4].forEach(t=>BADGE_IMG[g+'-'+t]=true));   // drawn badges (ChatGPT, 2026-12-09) at assets/badges/<id>.webp
 function badgeId(g,t){ return g+'-'+t; }
 function badgeInfo(id){ const m=/^(\w+)-(\d)$/.exec(id||''); if(!m) return null; const G=BADGE_GAMES.find(x=>x.g===m[1]); const t=+m[2]; if(!G||!BADGE_TIERS[t]) return null;
   const n=G.names[t]; return {id,g:G.g,y:t,t,G,T:G.place==='bakery'?BADGE_TIERS[t]:null,tierRim:BADGE_TIERS[t],zh:n[0],en:n[1],cheer:L(n[2],n[3]),nz:G.nz?G.nz[t]:null}; }
