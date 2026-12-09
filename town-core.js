@@ -524,12 +524,13 @@ function showCert(id){ badgeCss(); const o=document.createElement('div'); o.clas
   document.body.appendChild(o); const close=()=>o.remove(); o.querySelector('.tcb-x').onclick=close; o.querySelector('.ok').onclick=close; o.querySelector('.pr').onclick=()=>window.print(); }
 const PLACE_NAME={bakery:['面包店','the Bakery'],study:['书院','the Study Hall'],library:['图书馆','the Library']};
 // award a badge once; returns a promise that resolves when the child closes the celebration
-function awardBadge(id,why){ return new Promise(res=>{ const b=badgeInfo(id); if(!b||hasBadge(id)) return res(false);
-  T.badges=T.badges||{}; T.badges[id]={d:today()}; const bonus=BADGE_BONUS[b.t]||200; earn(bonus,'徽章：'+b.G.zh+' · '+b.zh); save();
+// opts.noBonus: the badge is for progress made before badges existed, so no pocket money
+function awardBadge(id,why,opts={}){ return new Promise(res=>{ const b=badgeInfo(id); if(!b||hasBadge(id)) return res(false);
+  T.badges=T.badges||{}; T.badges[id]={d:today()}; const bonus=opts.noBonus?0:(BADGE_BONUS[b.t]||200); if(bonus) earn(bonus,'徽章：'+b.G.zh+' · '+b.zh); else T.badges[id].retro=1; save();
   const pl=PLACE_NAME[b.G.place]||['小镇','town'];
   badgeCss(); const o=document.createElement('div'); o.className='tcb-ov';
   o.innerHTML=`<div class="tcb-card tcb-pop" style="width:min(560px,92vw)"><div style="font-size:18px;font-weight:900;color:#B07A3C">${b.T?L(`晋级啦！你现在是${b.T.zh}`,`Level up! You are now a ${b.T.en}`):L(`晋级啦！第 ${b.t} 级徽章`,`Level up! Level ${b.t} badge`)}</div>${medalSVG(id,true,150)}
-    <h2>${esc(L(b.zh,b.en))}</h2><div style="font-size:18px;line-height:1.6">${b.cheer}${why?'<br>'+why:''}<br>${L(`奖励 <b>${fmt(bonus)}</b>，徽章已经放上${pl[0]}的<b>徽章架</b>啦！`,`Bonus <b>${fmt(bonus)}</b>. Your badge is on the <b>badge shelf</b> in ${pl[1]}!`)}</div>
+    <h2>${esc(L(b.zh,b.en))}</h2><div style="font-size:18px;line-height:1.6">${b.cheer}${why?'<br>'+why:''}<br>${bonus?L(`奖励 <b>${fmt(bonus)}</b>，徽章已经放上${pl[0]}的<b>徽章架</b>啦！`,`Bonus <b>${fmt(bonus)}</b>. Your badge is on the <b>badge shelf</b> in ${pl[1]}!`):L(`这是你以前就做到的！徽章已经放上${pl[0]}的<b>徽章架</b>啦！`,`You already did this before! Your badge is on the <b>badge shelf</b> in ${pl[1]}!`)}</div>
     <div class="tcb-btns"><button class="cert">${L('看证书','See certificate')}</button><button class="go ok">${L('太棒了！','Yay!')}</button></div></div>`;
   document.body.appendChild(o);
   speakZh(L(`晋级啦！你拿到了「${b.zh}」徽章！${b.G.names[b.t][2]}`,`Level up! You earned the ${b.en} badge! ${b.G.names[b.t][3]}`));
@@ -555,7 +556,7 @@ function badgeButton(place,progFn){ badgeCss(); if(BB) BB.remove(); BB=document.
   const pos=()=>{ if(!BB) return; const m=document.getElementById('tc-mus')||document.querySelector('.tc-musbtn'); const r=m&&m.getBoundingClientRect(); BB.style.left= (r&&r.left<innerWidth/2&&r.width)? (r.right+12)+'px' : '16px'; }; pos(); setTimeout(pos,800); setTimeout(pos,2500);
   if(!document.getElementById('tc-bb-css')){ const st=document.createElement('style'); st.id='tc-bb-css'; st.textContent='#tc-badges{display:none!important}body:has(.screen#home.on) #tc-badges,body.tc-bb-always #tc-badges{display:flex!important}'; document.head.appendChild(st); } return BB; }
 // doneFn(t) → true when tier t is reached; awards every reached tier the child does not have yet
-async function checkTiers(g,doneFn){ let n=0; for(const t of BADGE_YEARS){ const id=badgeId(g,t); if(hasBadge(id)) continue; if(!doneFn(t)) continue; await awardBadge(id); n++; } if(n&&BB&&BB.redraw) BB.redraw(); return n; }
+async function checkTiers(g,doneFn,opts){ let n=0; for(const t of BADGE_YEARS){ const id=badgeId(g,t); if(hasBadge(id)) continue; if(!doneFn(t)) continue; await awardBadge(id,'',opts); n++; } if(n&&BB&&BB.redraw) BB.redraw(); return n; }
 function goalOf(g,t){ const G=BADGE_GAMES.find(x=>x.g===g); return G&&G.goal?G.goal[t]:0; }
 /* ---------- background music: one looping track per place (assets/music/<name>.mp3) ---------- */
 let BG=null, BGname=null, duckN=0, bgWant=null;

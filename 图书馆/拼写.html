@@ -841,7 +841,7 @@ function pSettings(){ loadVoices(); const vs=voices;
   if(location.hash==='#parent'){ history.replaceState(null,'',location.pathname); if(await TC.parentPass()){ go('parent'); return; } }
   if(TC.guard()) return;
   TC.badgeButton('library',spellProg);
-  TC.guide(TC.GUIDES.spelling).then(()=>TC.checkTiers('spell',spellDone));
+  TC.guide(TC.GUIDES.spelling).then(()=>TC.checkTiers('spell',spellDone,{noBonus:true}));
 })();
 </script>
 <img id="owl" src="../assets/owl.webp" alt="Miss Owl" onerror="this.remove()"><div id="owlSay"></div>

@@ -205,7 +205,7 @@ function unlockedTables(){ return B.tables; }
 const MUL_TIERS={1:[2,5,10],2:[3,4,6],3:[7,8,9],4:[2,3,4,5,6,7,8,9,10]};
 function mulProgress(t){ const ts=MUL_TIERS[t]; return ts.reduce((a,x)=>a+tableMastery(x),0)/ts.length; }
 function mulTierDone(t){ return MUL_TIERS[t].every(x=>tableMastery(x)>=0.8); }
-async function checkMulBadges(){ for(const t of [1,2,3,4]){ const id=TC.badgeId('mul',t); if(TC.hasBadge(id)) continue; if(!mulTierDone(t)) break; await TC.awardBadge(id); } }
+async function checkMulBadges(retro){ for(const t of [1,2,3,4]){ const id=TC.badgeId('mul',t); if(TC.hasBadge(id)) continue; if(!mulTierDone(t)) break; await TC.awardBadge(id,'',{noBonus:!!retro}); } }
 function nextMulTier(){ return [1,2,3,4].find(t=>!TC.hasBadge(TC.badgeId('mul',t)))||4; }
 /* progress toward each skill's next badge, 0..1, for the shelf and the badge wall */
 function tierProgress(kind,t){ if(kind==='mul') return mulProgress(t); const S=kind==='time'?B.time:B.frac, top=TIER_TOP[kind][t], st=TIER_START[kind][t]; if(top==null) return null;
@@ -240,7 +240,8 @@ function challengeFact(used){ const nt=TABLE_ORDER.find(t=>!B.tables.includes(t)
   pool=pool.filter(k=>!used.includes(k)&&!used.includes(revK(k))); return pool.length?pick(pool):null; }
 let SEEN=new Set();
 function burst(x,y,em=['star','sparkle','cupcake'],n=10){ for(let i=0;i<n;i++){ const b=document.createElement('div'); b.className='burst'; b.innerHTML=TC.ico(em[i%em.length]); b.style.left=x+'px'; b.style.top=y+'px'; const a=Math.random()*Math.PI*2,d=80+Math.random()*130; b.style.setProperty('--dx',Math.cos(a)*d+'px'); b.style.setProperty('--dy',Math.sin(a)*d-60+'px'); document.body.appendChild(b); setTimeout(()=>b.remove(),1300);} }
-const say=t=>TC.speakZh(t);
+// speak in the child's language: in English mode translate known Chinese lines, and read numbers/English with an English voice
+const say=t=>{ t=String(t); if(TC.lang()==='en'){ const ex=window.I18N_EN&&I18N_EN.exact; if(/[\u4e00-\u9fff]/.test(t)&&ex&&ex[t]) t=ex[t]; if(!/[\u4e00-\u9fff]/.test(t)) return TC.speak(t,'en-NZ',0.95); } return TC.speakZh(t); };
 let sayT; function baker(text,speakIt=false){ const b=$('#bakerSay'); if(!b||!$('#home').classList.contains('on')){ if(speakIt) say(text); return; } b.textContent=text; b.classList.add('on'); clearTimeout(sayT); sayT=setTimeout(()=>b.classList.remove('on'),5000); if(speakIt) say(text); }
 function customer(){ const own=(T.animals||[]); const i= own.length? pick(own) : Math.floor(Math.random()*Math.min(8,(window.ANIMALS||[]).length)); const A=(window.ANIMALS||[])[i]; return {i,zh:A?A.zh:'小客人'}; }
 function orderBox(c,html,speech){ return `<div class="order"><div class="cust"><i style="${TC.animalStyle(c.i)}"></i></div><div class="say">${html}</div><button class="speak" id="sp"><img class="tci" src="../assets/icons/speaker.png" alt=""></button></div>`; }
@@ -745,10 +746,10 @@ const isYearTop=(kind,lv)=>Object.values(TIER_TOP[kind]).includes(lv);
 
 /* graduation: pass the top level of a school year (5 in a row there) → that year's badge.
    Passing it by levelling up is recorded in S.passed; a parent moving the level by hand does not award badges. */
-async function checkGrad(kind){ const S=kind==='time'?B.time:B.frac, tops=TIER_TOP[kind];
+async function checkGrad(kind,retro){ const S=kind==='time'?B.time:B.frac, tops=TIER_TOP[kind];
   for(const y of Object.keys(tops).map(Number).sort((a,b)=>a-b)){ const id=TC.badgeId(kind,y), top=tops[y]; if(TC.hasBadge(id)) continue;
     const ok= S.lv>top ? !!(S.passed&&S.passed[top]) : (S.lv===top && (S.streak||0)>=5); if(!ok) break;
-    await TC.awardBadge(id); }
+    await TC.awardBadge(id,'',{noBonus:!!retro}); }
   return false; }
 /* ---------- a shift (6 orders) ---------- */
 async function openShop(kind='mix'){ if(TC.guard()) return; go('play'); const used=[], log={d:TC.today(),ts:Date.now(),kind,items:[]};
@@ -773,7 +774,7 @@ async function openShop(kind='mix'){ if(TC.guard()) return; go('play'); const us
    ${msgs.map(m=>`<div style="font-size:21px;font-weight:900;color:#2E8B74">${esc(m)}</div>`).join('')}
    ${tr.allDoneNow?`<div style="font-size:21px;font-weight:900;color:#E2683F">${TC.L(`今天的任务全部完成！奖励 ${TC.fmt(tr.bonus)} + 1 个印章`,`All today's tasks done! Bonus ${TC.fmt(tr.bonus)} + 1 stamp`)}</div>`:''}
    <div style="display:flex;gap:14px"><button class="big pink" id="again">再来 6 单</button><button class="big white" id="toShop">回店里</button></div>`;
-  burst(innerWidth/2,innerHeight/3,['coin','cupcake','cupcake','sparkle'],18); say(`打烊啦！今天一次做对${good}单`+(msgs.length?'，还解锁了新东西！':''));
+  burst(innerWidth/2,innerHeight/3,['coin','cupcake','cupcake','sparkle'],18); say(L(`打烊啦！今天一次做对${good}单`+(msgs.length?'，还解锁了新东西！':''),`Closing time! ${good} orders right first time`+(msgs.length?', and you unlocked something new!':'.')));
   setTimeout(()=>checkMulBadges(),1800);
   $('#again').onclick=()=>TC.afterReward(()=>openShop(kind)); $('#toShop').onclick=()=>TC.afterReward(()=>go('home')); }
 
@@ -792,7 +793,7 @@ async function otherShift(kind){ const S= kind==='time'?B.time:B.frac, max=MAXLV
    ${up?`<div style="font-size:21px;font-weight:900;color:#2E8B74">${L(`升级啦！下一关：${LV[S.lv].name}`,`Level up! Next: ${LV[S.lv].en}`)}</div>`:''}${(()=>{ const tTop=Math.max(...Object.keys(TIER_TOP[kind]).map(Number)); return S.lv>=max&&TC.hasBadge(TC.badgeId(kind,tTop))?`<div style="font-size:18px;color:#8A7F99">${L(`你已经是「${TC.badgeName(TC.badgeId(kind,tTop))}」啦！下一级的新关卡很快就来。`,`You are a ${TC.badgeName(TC.badgeId(kind,tTop))}! The next level is coming soon.`)}</div>`:''; })()}
    ${tr.allDoneNow?`<div style="font-size:21px;font-weight:900;color:#E2683F">${TC.L(`今天的任务全部完成！奖励 ${TC.fmt(tr.bonus)} + 1 个印章`,`All today's tasks done! Bonus ${TC.fmt(tr.bonus)} + 1 stamp`)}</div>`:''}
    <div style="display:flex;gap:14px"><button class="big pink" id="again">再来 6 单</button><button class="big white" id="toShop">回店里</button></div>`;
-  burst(innerWidth/2,innerHeight/3,['coin','cupcake','cupcake','sparkle'],18); say(`打烊啦！今天一次做对${good}单`+(up?'，还升级了！':''));
+  burst(innerWidth/2,innerHeight/3,['coin','cupcake','cupcake','sparkle'],18); say(L(`打烊啦！今天一次做对${good}单`+(up?'，还升级了！':''),`Closing time! ${good} orders right first time`+(up?', and you levelled up!':'.')));
   setTimeout(()=>checkGrad(kind),1800);
   $('#again').onclick=()=>TC.afterReward(()=>openShop(kind)); $('#toShop').onclick=()=>TC.afterReward(()=>go('home')); }
 /* ---------- home ---------- */
@@ -850,7 +851,7 @@ function openParent(){ go('parent'); const last=B.sessions.slice(-10); const ite
   if(location.hash==='#parent'){ history.replaceState(null,'',location.pathname); if(await TC.parentPass()){ openParent(); return; } }
   if(TC.guard()) return;
   await TC.guide(TC.GUIDES.math);
-  await checkGrad('time'); await checkGrad('frac'); await checkMulBadges(); renderHome();
+  await checkGrad('time',true); await checkGrad('frac',true); await checkMulBadges(true); renderHome();
   setTimeout(()=>{ const m=B.sessions.length?'欢迎回来，小店长！今天也有好多客人哦':'欢迎来到面包店！我是猫店长，今天你来帮我卖点心吧！'; baker(m); say(m); },700); })();
 </script>
 </body>
