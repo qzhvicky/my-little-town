@@ -212,7 +212,7 @@ async function save(shared){ entry.shared=shared; hideCard();
   // star flies to the window
   const s=document.createElement('div'); s.className='flystar'; s.innerHTML=TC.icon('star'); s.style.left=(innerWidth/2-23)+'px'; s.style.top=(innerHeight/2-23)+'px'; document.body.appendChild(s);
   await sleep(50); s.style.left=(tx-23)+'px'; s.style.top=(ty-23)+'px'; s.style.transform='scale(.4)'; s.style.opacity='.2';
-  await sleep(1650); s.remove(); T.diary.push(entry); drawSky(); setTimeout(()=>TC.checkTiers('diary',diaryDone),3500);
+  await sleep(1650); s.remove(); T.diary.push(entry); drawSky();
   const n=T.diary.length, st=consState(n); const finished = st.lit===0;
   const prev=CONS[(st.idx-1+CONS.length)%CONS.length];
   if(finished){ show(`<h1>You made a constellation!</h1><div class="sub" style="font-size:22px">你连出了一个「${prev.zh}」${prev.en} constellation！</div><div class="row"><button class="big violet" id="gn">Good night</button></div>`); TC.speakZh(`哇！你连出了一个${prev.zh}！`); }
@@ -255,9 +255,7 @@ function openLetters(){ const list=(T.notes||[]).slice().reverse();
 
 /* ---------- boot ---------- */
 let petId=0;
-const diaryDone=t=>(T.diary||[]).length>=TC.goalOf('diary',t);
-const diaryProg=()=>{ const n=(T.diary||[]).length, p={}; [1,2,3,4].forEach(t=>p['diary-'+t]=Math.min(1,n/TC.goalOf('diary',t))); return p; };
-(async()=>{ T=await TC.ready; T.diary=T.diary||[]; T.notes=T.notes||[]; TC.tourMark('diary'); document.body.classList.add('tc-bb-always'); TC.badgeButton('home',diaryProg); setTimeout(()=>TC.guide(TC.GUIDES.diary).then(()=>TC.checkTiers('diary',diaryDone)),1500);
+(async()=>{ T=await TC.ready; T.diary=T.diary||[]; T.notes=T.notes||[]; TC.tourMark('diary'); setTimeout(()=>TC.guide(TC.GUIDES.diary),1500);
   const h=new Date().getHours()*60+new Date().getMinutes();
   if(!TC.diaryOpen()){ dayMode(); return; }
   const pool=T.animals.length?T.animals:[0]; petId=pool[Math.floor((Date.now()/864e5))%pool.length];

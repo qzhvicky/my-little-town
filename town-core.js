@@ -475,17 +475,7 @@ const BADGE_GAMES=[
    ['单词收集员','Word Collector','太棒啦！你掌握了 20 个英文单词，收获了第一袋单词宝藏！','Great job! You have mastered 20 words. Your word treasure hunt has begun!'],
    ['拼词小能手','Spelling Star','真棒！60 个单词已经装进你的魔法单词袋啦！','Wonderful! 60 words are in your magic word bag!'],
    ['词汇探险家','Word Explorer','太厉害了！你掌握了 150 个单词，探索了更大的英语世界！','Amazing! 150 words mastered. You explored a whole new world!'],
-   ['单词大魔法师','Word Wizard','不可思议！300 个单词都难不倒你，你就是图书馆的单词魔法师！','Incredible! 300 words! You are the library\'s very own Word Wizard!']]},
- {g:'gym',place:'gym',icon:'dumbbell',color:'#E8803C',zh:'舞蹈和体操动作',en:'Dance & Gym Moves',open:[1,2,3,4],goal:[0,4,8,12,0],names:[null,
-   ['活力小跳星','Little Move Star','太棒啦！你学会了 4 个动作，身体越来越灵活啦！','Fantastic! You learned 4 moves. You are getting stronger!'],
-   ['灵巧体操星','Agile Gym Star','真厉害！8 个动作都会了，你越来越像体操小明星啦！','Amazing! 8 moves! You are becoming a gymnastics star!'],
-   ['翻转舞蹈家','Flip & Dance Pro','哇！12 个动作都学会了，你的翻转和舞步太精彩啦！','Wow! 12 moves! Your flips and dance steps are amazing!'],
-   ['全能运动之王','Ultimate Move Champion','太不可思议啦！所有动作都被你学会了，你就是健身房的超级明星！','Incredible! You learned every move. You are the gym champion!']]},
- {g:'diary',place:'home',icon:'moon',color:'#8A6FD1',zh:'写英文日记',en:'Diary Writing',open:[1,2,3,4],goal:[0,5,15,40,100],names:[null,
-   ['夜灯小笔尖','Little Night Writer','真棒！你写了 5 篇英文日记，记录了自己的小故事！','Well done! 5 diary pages. Your stories are beginning!'],
-   ['星星日记家','Starry Diary Keeper','太棒啦！15 篇日记记录了你的成长，每一篇都闪闪发光！','Wonderful! 15 diary pages. Every little story shines!'],
-   ['月光故事家','Moonlight Storyteller','真厉害！40 篇日记，你已经是会用英文讲故事的小作家啦！','Amazing! 40 diary pages. You are a wonderful storyteller!'],
-   ['百篇日记王','Diary Legend','恭喜你！100 篇英文日记！你有了一本属于自己的故事集！','Congratulations! 100 diary pages! You made your very own story book!']]}];
+   ['单词大魔法师','Word Wizard','不可思议！300 个单词都难不倒你，你就是图书馆的单词魔法师！','Incredible! 300 words! You are the library\'s very own Word Wizard!']]}];
 const BADGE_YEARS=[1,2,3,4];   // tiers (kept under the old export name)
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const BADGE_BONUS={1:200,2:200,3:300,4:500};
@@ -532,7 +522,7 @@ function certHTML(id){ const b=badgeInfo(id), rec=badgesOf()[id]||{d:today()}; c
    <div class="ft"><div>${L('日期','Date')}：${rec.d}</div>${medalSVG(id,true,70)}<div class="sig"><img src="${ROOT}/assets/teachers/mayor.webp" alt=""><div>${L('大象镇长','Mayor Elephant')}<br><span style="font-family:'Comic Sans MS',cursive;font-size:1.3em">M. Elephant</span></div></div></div></div>`; }
 function showCert(id){ badgeCss(); const o=document.createElement('div'); o.className='tcb-ov tcb-print'; o.innerHTML=`<div class="tcb-card" style="padding:18px"><button class="tcb-x">×</button>${certHTML(id)}<div class="tcb-btns"><button class="pr">${L('打印','Print')}</button><button class="go ok">${L('好的','OK')}</button></div></div>`;
   document.body.appendChild(o); const close=()=>o.remove(); o.querySelector('.tcb-x').onclick=close; o.querySelector('.ok').onclick=close; o.querySelector('.pr').onclick=()=>window.print(); }
-const PLACE_NAME={bakery:['面包店','the Bakery'],study:['书院','the Study Hall'],library:['图书馆','the Library'],gym:['健身房','the Gym'],home:['小屋','My Cottage']};
+const PLACE_NAME={bakery:['面包店','the Bakery'],study:['书院','the Study Hall'],library:['图书馆','the Library']};
 // award a badge once; returns a promise that resolves when the child closes the celebration
 function awardBadge(id,why){ return new Promise(res=>{ const b=badgeInfo(id); if(!b||hasBadge(id)) return res(false);
   T.badges=T.badges||{}; T.badges[id]={d:today()}; const bonus=BADGE_BONUS[b.t]||200; earn(bonus,'徽章：'+b.G.zh+' · '+b.zh); save();
