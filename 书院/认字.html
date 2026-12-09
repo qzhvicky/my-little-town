@@ -357,7 +357,11 @@ async function startTest(b,m,all){ go('play'); const set0=testSet(b,m,all); cons
     for(let i=0;i<miss.length;i++){ setDots(miss.length,i); if(!await listenChoose(miss[i],{label:`再测一次（${i+1}/${miss.length}）`,allowRetry:false,pool:bookChars(b)})) still.push(miss[i]); }
     miss=still; if(miss.length) await flash(`还有 ${miss.length} 个，再来一次！`); }
   passBook(b,set.length-wrong.length,set.length); }
-async function passBook(b,ok,n){ const B=bk(b.id), first=!B.passed; if(first) B.passed=TC.today(); B.readTimes=(B.readTimes||0)+1;
+const ZH_TIERS={1:['启蒙'],2:['一年级上','一年级下'],3:['二年级上','二年级下'],4:['三年级上','三年级下']};
+const zhTierBooks=t=>BOOKS.filter(b=>ZH_TIERS[t].includes(b.lv));
+const zhDone=t=>{ const bs=zhTierBooks(t); return bs.length>0&&bs.every(passed); };
+const zhProg=()=>{ const p={}; [1,2,3,4].forEach(t=>{ const bs=zhTierBooks(t); if(bs.length) p['zh-'+t]=bs.filter(passed).length/bs.length; }); return p; };
+async function passBook(b,ok,n){ const B=bk(b.id), first=!B.passed; if(first) B.passed=TC.today(); B.readTimes=(B.readTimes||0)+1; if(first) setTimeout(()=>TC.checkTiers('zh',zhDone),2600);
   const learnt=(B.marked||[]).length, cents=first?(300+learnt*20):120;
   TC.earn(cents,`书院读通《${b.t}》`); const r=TC.taskDone('chinese'); await TC.saveNow();
   const next=BOOKS[BOOKS.indexOf(b)+1]; $('#stepName').textContent='读通啦'; $('#dots').innerHTML='';
@@ -423,10 +427,11 @@ const _go=go; go=function(id){ _go(id); placeScrolls(); $('#panda').style.displa
 (async()=>{ T=await TC.ready; T.zh=T.zh||{}; Z=T.zh;
   ['chars','read','books'].forEach(k=>Z[k]=Z[k]||{}); ['lessons','queue','extra','storiesSeenOpen'].forEach(k=>Z[k]=Z[k]||[]);
   { const starters=BOOKS.filter(b=>b.st); if(starters.some(b=>!passed(b)) && (T.zhStart==='book1' || BOOKS.some(b=>!b.st&&passed(b)))){ starters.forEach(b=>{ if(!passed(b)) bk(b.id).passed='skip'; }); TC.save(); } }
-  TC.startTimer(); go('home');
+  TC.startTimer(); go('home'); TC.badgeButton('study',zhProg);
   if(location.hash==='#parent'){ history.replaceState(null,'',location.pathname); if(await TC.parentPass()){ openParent(); return; } }
   if(TC.guard()) return;
   await TC.guide(TC.GUIDES.chinese);
+  await TC.checkTiers('zh',zhDone);
   const cur=currentBook();
   setTimeout(()=>{ const msg=!BOOKS.some(passed)?'欢迎来到书院！先打开第一本书，不认识的字点一下就好。':(cur?`欢迎回来！今天读《${cur.t}》吧`:'书都读通啦，复习一下吧！'); panda(msg); say(msg); },700); })();
 </script>

@@ -465,21 +465,41 @@ const BADGE_GAMES=[
    ['点心排排手','Cookie Row Helper','你会把点心排得整整齐齐！2、5、10 的乘法学会啦！','Your treats are in neat rows! You know the 2, 5 and 10 times tables!'],
    ['点心排列师','Cookie Array Chef','3、4、6 的点心阵列你都能排好！又快又准！','You can make 3, 4 and 6 arrays! Quick and right!'],
    ['阵列小专家','Array Expert','7、8、9 也全部拿下！再多的订单也难不倒你！','7, 8 and 9 too! No order is too big for you!'],
-   ['乘法大魔法师','Grand Times-Table Wizard','所有乘法表都又快又准！你是点心王国的计算冠军！','Every times table, fast and right! You are the champion of the treat kingdom!']]}];
+   ['乘法大魔法师','Grand Times-Table Wizard','所有乘法表都又快又准！你是点心王国的计算冠军！','Every times table, fast and right! You are the champion of the treat kingdom!']]},
+ {g:'zh',place:'study',icon:'book',color:'#4FA36B',zh:'认汉字读故事',en:'Chinese Reading',open:[1,2,3,4],unit:['读完启蒙小书','读完一年级的书','读完二年级的书','读完三年级的书'],unitEn:['all starter books','all Year 1 books','all Year 2 books','all Year 3 books'],names:[null,
+   ['故事小萌芽','Little Book Bud','太棒啦！你读完了 8 本启蒙小书，故事世界的大门为你打开啦！','Amazing! You finished the 8 little books. A world of stories awaits!'],
+   ['阅读小达人','Reading Explorer','真厉害！你读完了一大批精彩故事，认识了更多汉字！','Fantastic! You read so many stories and learned lots of new characters!'],
+   ['汉字故事星','Chinese Reading Star','哇！你能读懂越来越多的中文故事啦！','Wow! You can read and enjoy so many Chinese stories!'],
+   ['博学故事王','Storybook Master','恭喜你！你已经是书院的小小博学家！','Congratulations! You are a true storybook master!']]},
+ {g:'spell',place:'library',icon:'pencil',color:'#6C7FD8',zh:'拼英文单词',en:'Spelling',open:[1,2,3,4],goal:[0,20,60,150,300],names:[null,
+   ['单词收集员','Word Collector','太棒啦！你掌握了 20 个英文单词，收获了第一袋单词宝藏！','Great job! You have mastered 20 words. Your word treasure hunt has begun!'],
+   ['拼词小能手','Spelling Star','真棒！60 个单词已经装进你的魔法单词袋啦！','Wonderful! 60 words are in your magic word bag!'],
+   ['词汇探险家','Word Explorer','太厉害了！你掌握了 150 个单词，探索了更大的英语世界！','Amazing! 150 words mastered. You explored a whole new world!'],
+   ['单词大魔法师','Word Wizard','不可思议！300 个单词都难不倒你，你就是图书馆的单词魔法师！','Incredible! 300 words! You are the library\'s very own Word Wizard!']]},
+ {g:'gym',place:'gym',icon:'dumbbell',color:'#E8803C',zh:'舞蹈和体操动作',en:'Dance & Gym Moves',open:[1,2,3,4],goal:[0,4,8,12,0],names:[null,
+   ['活力小跳星','Little Move Star','太棒啦！你学会了 4 个动作，身体越来越灵活啦！','Fantastic! You learned 4 moves. You are getting stronger!'],
+   ['灵巧体操星','Agile Gym Star','真厉害！8 个动作都会了，你越来越像体操小明星啦！','Amazing! 8 moves! You are becoming a gymnastics star!'],
+   ['翻转舞蹈家','Flip & Dance Pro','哇！12 个动作都学会了，你的翻转和舞步太精彩啦！','Wow! 12 moves! Your flips and dance steps are amazing!'],
+   ['全能运动之王','Ultimate Move Champion','太不可思议啦！所有动作都被你学会了，你就是健身房的超级明星！','Incredible! You learned every move. You are the gym champion!']]},
+ {g:'diary',place:'home',icon:'moon',color:'#8A6FD1',zh:'写英文日记',en:'Diary Writing',open:[1,2,3,4],goal:[0,5,15,40,100],names:[null,
+   ['夜灯小笔尖','Little Night Writer','真棒！你写了 5 篇英文日记，记录了自己的小故事！','Well done! 5 diary pages. Your stories are beginning!'],
+   ['星星日记家','Starry Diary Keeper','太棒啦！15 篇日记记录了你的成长，每一篇都闪闪发光！','Wonderful! 15 diary pages. Every little story shines!'],
+   ['月光故事家','Moonlight Storyteller','真厉害！40 篇日记，你已经是会用英文讲故事的小作家啦！','Amazing! 40 diary pages. You are a wonderful storyteller!'],
+   ['百篇日记王','Diary Legend','恭喜你！100 篇英文日记！你有了一本属于自己的故事集！','Congratulations! 100 diary pages! You made your very own story book!']]}];
 const BADGE_YEARS=[1,2,3,4];   // tiers (kept under the old export name)
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const BADGE_BONUS={1:200,2:200,3:300,4:500};
 const BADGE_IMG={}; ['time','frac','mul'].forEach(g=>[1,2,3,4].forEach(t=>BADGE_IMG[g+'-'+t]=true));   // drawn badges (ChatGPT, 2026-12-09) at assets/badges/<id>.webp
 function badgeId(g,t){ return g+'-'+t; }
 function badgeInfo(id){ const m=/^(\w+)-(\d)$/.exec(id||''); if(!m) return null; const G=BADGE_GAMES.find(x=>x.g===m[1]); const t=+m[2]; if(!G||!BADGE_TIERS[t]) return null;
-  const n=G.names[t]; return {id,g:G.g,y:t,t,G,T:BADGE_TIERS[t],zh:n[0],en:n[1],cheer:L(n[2],n[3]),nz:G.nz[t]}; }
+  const n=G.names[t]; return {id,g:G.g,y:t,t,G,T:G.place==='bakery'?BADGE_TIERS[t]:null,tierRim:BADGE_TIERS[t],zh:n[0],en:n[1],cheer:L(n[2],n[3]),nz:G.nz?G.nz[t]:null}; }
 function badgeName(id){ const b=badgeInfo(id); return b?L(b.zh,b.en):''; }
 function badgesOf(){ return (T&&T.badges)||{}; }
 function hasBadge(id){ return !!badgesOf()[id]; }
 function migrateBadges(){ const B=T&&T.badges; if(!B) return; Object.keys(B).forEach(k=>{ const m=/^(\w+)-y(\d)$/.exec(k); if(m){ const nk=m[1]+'-'+(+m[2]-2); if(!B[nk]) B[nk]=B[k]; delete B[k]; } }); }
 function medalSVG(id,earned=true,size=120){ const b=badgeInfo(id); if(!b) return '';
   if(BADGE_IMG[id]) return `<img class="medal${earned?'':' locked'}" src="${ROOT}/assets/badges/${id}.webp" width="${Math.round(size*1.15)}" height="${Math.round(size*1.15)}" alt="${esc(L(b.zh,b.en))}" style="object-fit:contain;${earned?'':'filter:grayscale(1) brightness(1.12);opacity:.45'}">`;
-  const tr=b.T, rim=earned?tr.rim:'#D8CFC5', bg=earned?tr.bg:'#EEE8E1', c=earned?b.G.color:'#CFC6BC', top=b.t===4;
+  const tr=b.tierRim, rim=earned?tr.rim:'#D8CFC5', bg=earned?tr.bg:'#EEE8E1', c=earned?b.G.color:'#CFC6BC', top=b.t===4;
   const hat=earned&&b.t>=3?`<g transform="translate(60 38)"><path d="M-17 6 Q-24 -10 -9 -12 Q-4 -24 6 -16 Q20 -20 18 -4 Q22 4 16 6Z" fill="#fff" stroke="${tr.rim}" stroke-width="2"/><rect x="-15" y="4" width="30" height="8" rx="3" fill="#fff" stroke="${tr.rim}" stroke-width="2"/></g>`:'';
   return `<svg class="medal${earned?'':' locked'}" viewBox="0 0 120 150" width="${size}" height="${size*1.25}" aria-label="${esc(L(b.zh,b.en))}">
    <path d="M38 6 L56 70 L44 74 L30 10Z" fill="${earned?'#E2546F':'#DDD5CC'}"/><path d="M82 6 L64 70 L76 74 L90 10Z" fill="${earned?'#4A7FD4':'#D3CBC2'}"/>
@@ -507,18 +527,18 @@ function badgeCss(){ if(document.getElementById('tc-badge-css')) return; const s
 @media print{ body>*:not(.tcb-print){display:none!important} .tcb-print{position:static!important;background:none!important;padding:0!important} .tcb-print .tcb-btns,.tcb-print .tcb-x{display:none!important} .tcb-print .tcb-card{box-shadow:none;background:none;max-height:none} }`; document.head.appendChild(s); }
 function certHTML(id){ const b=badgeInfo(id), rec=badgesOf()[id]||{d:today()}; const nm=esc(T.childName||'');
   return `<div class="tcb-cert"><div class="t1">${L('晋 级 证 书','CERTIFICATE')}</div><div style="font-size:clamp(13px,1.9vw,18px)">${L('兹证明','This certifies that')}</div><div class="nm">${nm||'&nbsp;'}</div>
-   <div class="tx">${L(`通过了猫店长面包店「${b.G.zh}」第 ${b.t} 级考核，<br>荣获称号 <b>「${b.zh}」</b>，特发此证！`,`passed level ${b.t} of <b>${b.G.en}</b> at Chef Cat's Bakery<br>and earned the title <b>${esc(b.en)}</b>. Well done!`)}</div>
-   <div style="font-size:clamp(11px,1.5vw,14px);color:#9A8470">${L(`${b.T.zh} · 内容约相当于新西兰 Year ${b.nz}`,`${b.T.en} · content at about NZ Year ${b.nz}`)}</div>
+   <div class="tx">${L(`通过了动物小镇${(PLACE_NAME[b.G.place]||['小镇'])[0]}「${b.G.zh}」第 ${b.t} 级，<br>荣获称号 <b>「${b.zh}」</b>，特发此证！`,`passed level ${b.t} of <b>${b.G.en}</b> at ${(PLACE_NAME[b.G.place]||['','My Little Town'])[1]}<br>and earned the title <b>${esc(b.en)}</b>. Well done!`)}</div>
+   ${b.T&&b.nz?`<div style="font-size:clamp(11px,1.5vw,14px);color:#9A8470">${L(`${b.T.zh} · 内容约相当于新西兰 Year ${b.nz}`,`${b.T.en} · content at about NZ Year ${b.nz}`)}</div>`:''}
    <div class="ft"><div>${L('日期','Date')}：${rec.d}</div>${medalSVG(id,true,70)}<div class="sig"><img src="${ROOT}/assets/teachers/mayor.webp" alt=""><div>${L('大象镇长','Mayor Elephant')}<br><span style="font-family:'Comic Sans MS',cursive;font-size:1.3em">M. Elephant</span></div></div></div></div>`; }
 function showCert(id){ badgeCss(); const o=document.createElement('div'); o.className='tcb-ov tcb-print'; o.innerHTML=`<div class="tcb-card" style="padding:18px"><button class="tcb-x">×</button>${certHTML(id)}<div class="tcb-btns"><button class="pr">${L('打印','Print')}</button><button class="go ok">${L('好的','OK')}</button></div></div>`;
   document.body.appendChild(o); const close=()=>o.remove(); o.querySelector('.tcb-x').onclick=close; o.querySelector('.ok').onclick=close; o.querySelector('.pr').onclick=()=>window.print(); }
-const PLACE_NAME={bakery:['面包店','the Bakery']};
+const PLACE_NAME={bakery:['面包店','the Bakery'],study:['书院','the Study Hall'],library:['图书馆','the Library'],gym:['健身房','the Gym'],home:['小屋','My Cottage']};
 // award a badge once; returns a promise that resolves when the child closes the celebration
 function awardBadge(id,why){ return new Promise(res=>{ const b=badgeInfo(id); if(!b||hasBadge(id)) return res(false);
   T.badges=T.badges||{}; T.badges[id]={d:today()}; const bonus=BADGE_BONUS[b.t]||200; earn(bonus,'徽章：'+b.G.zh+' · '+b.zh); save();
   const pl=PLACE_NAME[b.G.place]||['小镇','town'];
   badgeCss(); const o=document.createElement('div'); o.className='tcb-ov';
-  o.innerHTML=`<div class="tcb-card tcb-pop" style="width:min(560px,92vw)"><div style="font-size:18px;font-weight:900;color:#B07A3C">${L(`晋级啦！你现在是${b.T.zh}`,`Level up! You are now a ${b.T.en}`)}</div>${medalSVG(id,true,150)}
+  o.innerHTML=`<div class="tcb-card tcb-pop" style="width:min(560px,92vw)"><div style="font-size:18px;font-weight:900;color:#B07A3C">${b.T?L(`晋级啦！你现在是${b.T.zh}`,`Level up! You are now a ${b.T.en}`):L(`晋级啦！第 ${b.t} 级徽章`,`Level up! Level ${b.t} badge`)}</div>${medalSVG(id,true,150)}
     <h2>${esc(L(b.zh,b.en))}</h2><div style="font-size:18px;line-height:1.6">${b.cheer}${why?'<br>'+why:''}<br>${L(`奖励 <b>${fmt(bonus)}</b>，徽章已经放上${pl[0]}的<b>徽章架</b>啦！`,`Bonus <b>${fmt(bonus)}</b>. Your badge is on the <b>badge shelf</b> in ${pl[1]}!`)}</div>
     <div class="tcb-btns"><button class="cert">${L('看证书','See certificate')}</button><button class="go ok">${L('太棒了！','Yay!')}</button></div></div>`;
   document.body.appendChild(o);
@@ -529,11 +549,24 @@ function openBadgeWall(place,prog){ badgeCss(); const B=badgesOf(); const games=
   const pl=place&&PLACE_NAME[place]; const o=document.createElement('div'); o.className='tcb-ov';
   o.innerHTML=`<div class="tcb-card" style="width:min(940px,96vw)"><button class="tcb-x">×</button><h2>${pl?L(pl[0]+'徽章架','Badge Shelf · '+pl[1].replace(/^the /,'')):L('我的徽章','My Badges')}</h2>
    <div style="color:#8A7F99;margin-bottom:6px">${n?L(`已经得到 ${n} 枚徽章。点一枚看证书。`,`${n} badge${n>1?'s':''} so far. Tap one to see its certificate.`):L('还没有徽章。每学会一项本领，就能晋级拿徽章！','No badges yet. Master a skill to level up and earn one!')}</div>
-   <div class="tcb-tiers"><div class="nm"></div>${BADGE_YEARS.map(t=>`<div>${esc(L(BADGE_TIERS[t].zh,BADGE_TIERS[t].en))}</div>`).join('')}</div>
+   <div class="tcb-tiers"><div class="nm"></div>${BADGE_YEARS.map(t=>`<div>${place!=='bakery'?L('第 '+t+' 级','Level '+t):esc(L(BADGE_TIERS[t].zh,BADGE_TIERS[t].en))}</div>`).join('')}</div>
    ${games.map(G=>`<div class="tcb-row"><div class="nm">${esc(L(G.zh,G.en))}</div><div class="ms">${BADGE_YEARS.map(t=>{ const id=badgeId(G.g,t), e=!!B[id], nm=G.names[t], p=prog&&prog[id];
      const sub= e?B[id].d : !(G.open||[]).includes(t)? L('即将开放','Coming soon') : p!=null? `<i class="tcb-bar"><b style="width:${Math.round(p*100)}%"></b></i>${Math.round(p*100)}%` : L('还没拿到','Not yet');
      return `<button class="tcb-m" data-b="${id}" ${e?'':'disabled'}>${medalSVG(id,e,72)}<em>${esc(L(nm[0],nm[1]))}</em><span>${sub}</span></button>`; }).join('')}</div></div>`).join('')}</div>`;
   document.body.appendChild(o); o.querySelector('.tcb-x').onclick=()=>o.remove(); o.onclick=e=>{ if(e.target===o) o.remove(); const m=e.target.closest('[data-b]'); if(m&&!m.disabled) showCert(m.dataset.b); }; }
+
+/* badge button for a building (bottom-left) and a tier checker for simple count-based badges */
+let BB=null;
+function badgeButton(place,progFn){ badgeCss(); if(BB) BB.remove(); BB=document.createElement('button'); BB.id='tc-badges'; const left=document.documentElement.dataset.musPos==='left';
+  BB.style.cssText=`position:fixed;bottom:16px;left:16px;z-index:2147480000;height:54px;border-radius:999px;border:none;background:#FFF8EE;box-shadow:0 0 0 3px #F0C3B3,0 6px 14px rgba(90,40,20,.2);display:flex;align-items:center;gap:6px;padding:0 14px 0 8px;font:900 17px ui-rounded,system-ui;color:#7A4E2E;cursor:pointer`;
+  const draw=()=>{ const games=BADGE_GAMES.filter(G=>G.place===place); const got=games.flatMap(G=>BADGE_YEARS.filter(t=>hasBadge(badgeId(G.g,t))).map(t=>badgeId(G.g,t)));
+    const show=got.length?got[got.length-1]:badgeId(games[0].g,1); BB.innerHTML=`<span style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center">${medalSVG(show,got.length>0,38)}</span>${L('徽章','Badges')} ${got.length}/${games.length*4}`; };
+  draw(); BB.onclick=()=>openBadgeWall(place,progFn?progFn():null); BB.redraw=draw; document.body.appendChild(BB);
+  const pos=()=>{ if(!BB) return; const m=document.getElementById('tc-mus')||document.querySelector('.tc-musbtn'); const r=m&&m.getBoundingClientRect(); BB.style.left= (r&&r.left<innerWidth/2&&r.width)? (r.right+12)+'px' : '16px'; }; pos(); setTimeout(pos,800); setTimeout(pos,2500);
+  if(!document.getElementById('tc-bb-css')){ const st=document.createElement('style'); st.id='tc-bb-css'; st.textContent='#tc-badges{display:none!important}body:has(.screen#home.on) #tc-badges,body.tc-bb-always #tc-badges{display:flex!important}'; document.head.appendChild(st); } return BB; }
+// doneFn(t) → true when tier t is reached; awards every reached tier the child does not have yet
+async function checkTiers(g,doneFn){ let n=0; for(const t of BADGE_YEARS){ const id=badgeId(g,t); if(hasBadge(id)) continue; if(!doneFn(t)) continue; await awardBadge(id); n++; } if(n&&BB&&BB.redraw) BB.redraw(); return n; }
+function goalOf(g,t){ const G=BADGE_GAMES.find(x=>x.g===g); return G&&G.goal?G.goal[t]:0; }
 /* ---------- background music: one looping track per place (assets/music/<name>.mp3) ---------- */
 let BG=null, BGname=null, duckN=0, bgWant=null;
 function musicOn(){ return T&&T.settings&&T.settings.music!==false; }
@@ -673,6 +706,6 @@ async function backupImport(file){
   try{ for(const [k,v] of Object.entries(data.ls||{})) localStorage.setItem(k,v); }catch(e){}
   return data;
 }
-window.TownCore = { plang, PL, plangSwitch, BADGE_GAMES, BADGE_YEARS, BADGE_TIERS, badgeId, badgeInfo, badgeName, hasBadge, medalSVG, awardBadge, openBadgeWall, showCert, GUIDES, TOUR, TEACHERS, tourActive, tourMark, teacherImg, teacherName, guide, guideShow, offlineStatus, offlineDownload, ONLINE_SITE, backupExport, backupImport, diaryOpen, icon, ico, bgm, setMusic, musicOn, musicVol, setArea, addStamp, stampsToward, hatchShow, ready, get state(){ return T; }, save, saveNow, today, fmt, earn, spend, GAMES, GOALS, tasksToday, allDone, taskDone, eggsAvailable, STAMPS_PER_EGG,
+window.TownCore = { plang, PL, plangSwitch, BADGE_GAMES, BADGE_YEARS, BADGE_TIERS, badgeId, badgeInfo, badgeName, hasBadge, badgeButton, checkTiers, goalOf, medalSVG, awardBadge, openBadgeWall, showCert, GUIDES, TOUR, TEACHERS, tourActive, tourMark, teacherImg, teacherName, guide, guideShow, offlineStatus, offlineDownload, ONLINE_SITE, backupExport, backupImport, diaryOpen, icon, ico, bgm, setMusic, musicOn, musicVol, setArea, addStamp, stampsToward, hatchShow, ready, get state(){ return T; }, save, saveNow, today, fmt, earn, spend, GAMES, GOALS, tasksToday, allDone, taskDone, eggsAvailable, STAMPS_PER_EGG,
   startTimer, usedSec, limitSec, remainingSec, overtime, guard, afterReward, showNight, showBanner, askPin, parentPass, lang, setLang, L, trText, speak, speakZh, speakEn, stopSpeech, voiceKey, animalStyle, ROOT };
 })();

@@ -637,7 +637,10 @@ function unlockAnimal(){ const locked=ANIMALS.map((_,i)=>i).filter(i=>!S.unlocke
   const weights=pool.map(i=>['cat','dog'].includes(ANIMALS[i].kind)?2:1); let r=Math.random()*weights.reduce((a,b)=>a+b,0);
   let pick=pool[0]; for(let k=0;k<pool.length;k++){ r-=weights[k]; if(r<=0){pick=pool[k];break;} }
   S.unlocked.push(pick); S.newAnimal=pick; return pick; }
-async function showReward(cents, tr, lvChange){ go('reward');
+const spellMast=()=>Object.values(S.words||{}).filter(W=>W.mastered&&!W.masteredManually).length;
+const spellDone=t=>spellMast()>=TC.goalOf('spell',t);
+const spellProg=()=>{ const n=spellMast(), p={}; [1,2,3,4].forEach(t=>p['spell-'+t]=Math.min(1,n/TC.goalOf('spell',t))); return p; };
+async function showReward(cents, tr, lvChange){ go('reward'); setTimeout(()=>TC.checkTiers('spell',spellDone),2500);
   const t=today(); const groups=S.sessions.filter(s=>s.date===t).length;
   $('#rwTitle').textContent = groups===1 ? "Today's goal done!" : `Group ${groups} done!`;
   $('#rwPaws').innerHTML=TC.icon('coin')+' +'+TC.fmt(cents) + (lvChange>0?`  ·  All right! A bit harder next time`:'');
@@ -837,7 +840,8 @@ function pSettings(){ loadVoices(); const vs=voices;
   await TC.ready; TC.startTimer(); { const pt=document.getElementById('paperTip'); if(pt) pt.innerHTML=TC.icon('star')+' '+TC.L('听到单词，就用<b>键盘</b>把它打出来，电脑会马上告诉你对不对。','Listen to each word and <b>type it</b> on the keyboard. The computer checks it straight away.'); } go('home');
   if(location.hash==='#parent'){ history.replaceState(null,'',location.pathname); if(await TC.parentPass()){ go('parent'); return; } }
   if(TC.guard()) return;
-  TC.guide(TC.GUIDES.spelling);
+  TC.badgeButton('library',spellProg);
+  TC.guide(TC.GUIDES.spelling).then(()=>TC.checkTiers('spell',spellDone));
 })();
 </script>
 <img id="owl" src="../assets/owl.webp" alt="Miss Owl" onerror="this.remove()"><div id="owlSay"></div>
