@@ -445,8 +445,8 @@ function guide(def,{auto=true,btn=true}={}){ guideCss();
   if(auto&&!seen&&!vet) return guideShow(def); return Promise.resolve(); }
 /* ---------- badges: graduation medals for each game, shown on the wall in Ruby's room ---------- */
 const BADGE_GAMES=[
- {g:'time',icon:'clock',color:'#3D8FD1',zh:'面包店 · 看时间',en:'Bakery · Telling Time'},
- {g:'frac',icon:'cupcake',color:'#E06C9F',zh:'面包店 · 分数',en:'Bakery · Fractions'}];
+ {g:'time',icon:'clock',color:'#3D8FD1',zh:'面包店 · 看时间',en:'Bakery · Telling Time',open:[3,4]},
+ {g:'frac',icon:'cupcake',color:'#E06C9F',zh:'面包店 · 分数',en:'Bakery · Fractions',open:[3]}];
 const BADGE_YEARS=[3,4,5,6];
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const BADGE_BONUS={3:200,4:200,5:300,6:500};
@@ -498,7 +498,7 @@ function awardBadge(id,why){ return new Promise(res=>{ const b=badgeInfo(id); if
 function openBadgeWall(){ badgeCss(); const B=badgesOf(); const n=Object.keys(B).length; const o=document.createElement('div'); o.className='tcb-ov';
   o.innerHTML=`<div class="tcb-card" style="width:min(900px,96vw)"><button class="tcb-x">×</button><h2>${L('我的徽章墙','My Badge Wall')}</h2>
    <div style="color:#8A7F99;margin-bottom:10px">${n?L(`已经得到 ${n} 枚徽章。点一枚看毕业证。`,`${n} badge${n>1?'s':''} so far. Tap one to see its certificate.`):L('还没有徽章。把一个游戏的最高关连续答对 5 次，就能毕业拿到徽章！','No badges yet. Get 5 in a row on the top level of a game to graduate and earn one!')}</div>
-   ${BADGE_GAMES.map(G=>`<div class="tcb-row"><div class="nm">${esc(L(G.zh,G.en))}</div><div class="ms">${BADGE_YEARS.map(y=>{ const id=badgeId(G.g,y), e=!!B[id]; return `<button class="tcb-m" data-b="${id}" ${e?'':'disabled'}>${medalSVG(id,e,64)}<span>${e?B[id].d:(y===3?L('还没毕业','Not yet'):L('即将开放','Coming soon'))}</span></button>`; }).join('')}</div></div>`).join('')}
+   ${BADGE_GAMES.map(G=>`<div class="tcb-row"><div class="nm">${esc(L(G.zh,G.en))}</div><div class="ms">${BADGE_YEARS.map(y=>{ const id=badgeId(G.g,y), e=!!B[id]; return `<button class="tcb-m" data-b="${id}" ${e?'':'disabled'}>${medalSVG(id,e,64)}<span>${e?B[id].d:((G.open||[3]).includes(y)?L('还没毕业','Not yet'):L('即将开放','Coming soon'))}</span></button>`; }).join('')}</div></div>`).join('')}
    <div style="color:#8A7F99;font-size:14px;margin-top:10px">${L('更多游戏的徽章（书院、图书馆、杂货店、健身房、日记）即将加入。','Badges for more games are coming soon.')}</div></div>`;
   document.body.appendChild(o); o.querySelector('.tcb-x').onclick=()=>o.remove(); o.onclick=e=>{ if(e.target===o) o.remove(); const m=e.target.closest('[data-b]'); if(m&&!m.disabled) showCert(m.dataset.b); }; }
 /* ---------- background music: one looping track per place (assets/music/<name>.mp3) ---------- */

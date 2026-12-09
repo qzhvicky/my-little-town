@@ -675,7 +675,7 @@ function spellAdj(delta){ return new Promise(res=>{ try{ const r=indexedDB.open(
 const ADJ={
   spell:async d=>{ await spellAdj(d); },
   mul:d=>{ const B=T.bake; if(!B) return; if(d>0){ const nt=TABLE_ORDER.find(t=>!B.tables.includes(t)); if(nt) B.tables.push(nt); } else if(B.tables.length>1){ const last=[...TABLE_ORDER].reverse().find(t=>B.tables.includes(t)); B.tables=B.tables.filter(t=>t!==last); } },
-  time:d=>{ const B=T.bake; if(!B) return; B.time.lv=Math.max(1,Math.min(5,B.time.lv+d)); B.time.streak=0; },
+  time:d=>{ const B=T.bake; if(!B) return; B.time.lv=Math.max(1,Math.min(6,B.time.lv+d)); B.time.streak=0; },
   frac:d=>{ const B=T.bake; if(!B) return; B.frac.lv=Math.max(1,Math.min(5,B.frac.lv+d)); B.frac.streak=0; },
   shop:d=>{ T.settings.shopLevel=Math.max(1,Math.min(3,T.settings.shopLevel+d)); } };
 document.addEventListener('click',async e=>{ const b=e.target.closest('[data-adj]'); if(!b) return; const [k,d]=b.dataset.adj.split(':'); await ADJ[k](+d); await TC.saveNow(); savedToast(); refreshReport(); });
@@ -707,8 +707,8 @@ function mailPopup(){ if(!unreadNotes().length) return; $('#mailPop').classList.
 function spellState(){ return new Promise(res=>{ try{ const r=indexedDB.open('spellingpals'); r.onerror=()=>res(null);
   r.onupgradeneeded=()=>{ r.transaction.abort(); res(null); };
   r.onsuccess=()=>{ const db=r.result; if(!db.objectStoreNames.contains('kv')){ db.close(); return res(null); } const q=db.transaction('kv').objectStore('kv').get('state'); q.onsuccess=()=>{ res(q.result||null); db.close(); }; q.onerror=()=>res(null); }; }catch(e){ res(null); } }); }
-const TIME_LV=['','整点','半点','一刻钟','五分钟','烤多久（经过时间）'], FR_LV=['','一半（二分之一）','二分之一和四分之一','几分之一（2/3/4）','几分之几','比大小'], SHOP_LV=['','整元，从 $10 找零','元和角','两样相加再找零'];
-const TIME_LV_EN=['','O\'clock','Half past','Quarter hours','Five minutes','How long (elapsed time)'], FR_LV_EN=['','Halves','Halves and quarters','Unit fractions (2/3/4)','Fractions of a whole','Comparing'], SHOP_LV_EN=['','Whole dollars, change from $10','Dollars and cents','Two items plus change'];
+const TIME_LV=['','整点','半点','一刻钟','五分钟','烤多久（经过时间）','过几分/差几分（Year 4）'], FR_LV=['','一半（二分之一）','二分之一和四分之一','几分之一（2/3/4）','几分之几','比大小'], SHOP_LV=['','整元，从 $10 找零','元和角','两样相加再找零'];
+const TIME_LV_EN=['','O\'clock','Half past','Quarter hours','Five minutes','How long (elapsed time)','Past and to (Year 4)'], FR_LV_EN=['','Halves','Halves and quarters','Unit fractions (2/3/4)','Fractions of a whole','Comparing'], SHOP_LV_EN=['','Whole dollars, change from $10','Dollars and cents','Two items plus change'];
 const PL=(zh,en)=>TC.PL(zh,en);
 async function todayReport(){ const d=TC.today(); const rows=[]; const ab=(k,lo,hi,v)=>`<span class="adj"><button data-adj="${k}:-1" ${v<=lo?'disabled':''}>−</button><button data-adj="${k}:1" ${v>=hi?'disabled':''}>+</button></span>`;
   const notPlayed=PL('今天没玩','Not played today');
@@ -727,9 +727,9 @@ async function todayReport(){ const d=TC.today(); const rows=[]; const ab=(k,lo,
   // Maths
   const Bk=T.bake||{tables:[2,5,10],time:{lv:1},frac:{lv:1},sessions:[]}; const bs=(Bk.sessions||[]).filter(x=>x.d===d);
   const by=k=>{ const ss=bs.filter(x=>k.includes(x.kind)); const its=ss.flatMap(x=>x.items); return its.length?PL(`${its.filter(i=>i.ok).length}/${its.length} 一次做对`,`${its.filter(i=>i.ok).length}/${its.length} right first time`):notPlayed; };
-  const gradTag=g=>TC.hasBadge(TC.badgeId(g,3))?` <b style="color:#2E8B74">· ${PL('Year 3 已毕业 ✓','Year 3 graduated ✓')}</b>`:'';
+  const gradTag=g=>{ const y=[6,5,4,3].find(y=>TC.hasBadge(TC.badgeId(g,y))); return y?` <b style="color:#2E8B74">· ${PL(`Year ${y} 已毕业 ✓`,`Year ${y} graduated ✓`)}</b>`:''; };
   add({subj:'ma',name:PL('面包店 · 乘除法','Bakery · Times & Division'),what:PL('乘法表和平均分，按盘装点心','Times tables and sharing equally, tray by tray'),today:by(['mul','div','mix']),level:PL(`乘法表 ×${Bk.tables.slice().sort((a,b)=>a-b).join(' ×')}`,`Tables ×${Bk.tables.slice().sort((a,b)=>a-b).join(' ×')}`),adj:ab('mul',1,9,Bk.tables.length),link:'面包店/烘焙.html#parent'});
-  add({subj:'ma',name:PL('面包店 · 看时间','Bakery · Telling Time'),what:PL('读钟表、拨时间、算烤了多久','Read clocks, set times, work out how long'),today:by(['time']),level:PL(`第 ${Bk.time.lv} 关：${TIME_LV[Bk.time.lv]}`,`Level ${Bk.time.lv}: ${TIME_LV_EN[Bk.time.lv]}`)+gradTag('time'),adj:ab('time',1,5,Bk.time.lv),link:'面包店/烘焙.html#parent'});
+  add({subj:'ma',name:PL('面包店 · 看时间','Bakery · Telling Time'),what:PL('读钟表、拨时间、算烤了多久','Read clocks, set times, work out how long'),today:by(['time']),level:PL(`第 ${Bk.time.lv} 关：${TIME_LV[Bk.time.lv]}`,`Level ${Bk.time.lv}: ${TIME_LV_EN[Bk.time.lv]}`)+gradTag('time'),adj:ab('time',1,6,Bk.time.lv),link:'面包店/烘焙.html#parent'});
   add({subj:'ma',name:PL('面包店 · 分数','Bakery · Fractions'),what:PL('把蛋糕平均分，认识和比较分数','Cut cakes into equal parts, name and compare fractions'),today:by(['frac']),level:PL(`第 ${Bk.frac.lv} 关：${FR_LV[Bk.frac.lv]}`,`Level ${Bk.frac.lv}: ${FR_LV_EN[Bk.frac.lv]}`)+gradTag('frac'),adj:ab('frac',1,5,Bk.frac.lv),link:'面包店/烘焙.html#parent'});
   const sh=(T.ledger||[]).filter(l=>l.d===d&&/找零|小店员|营业/.test(l.why)&&!/面包店/.test(l.why));
   add({subj:'ma',name:PL('杂货店 · 当店员','Shop · Till Work'),what:PL('算总价和找零，认识钱币','Add up prices, give change, know coins and notes'),today:sh.length?PL(`当店员 ${sh.length} 轮`,`${sh.length} shift(s)`):notPlayed,level:PL(`${T.settings.shopLevel} 级：${SHOP_LV[T.settings.shopLevel]}`,`Level ${T.settings.shopLevel}: ${SHOP_LV_EN[T.settings.shopLevel]}`),adj:ab('shop',1,3,T.settings.shopLevel),link:''});
@@ -838,7 +838,7 @@ async function tourPrize(){ if(!T.tour||!T.tour.prize) return false; T.tour.priz
 function tourWatch(){ updateTourChip(); if(!T.tour) return; if(T.tour.prize&&!$('.panel.on')){ tourPrize(); return; }
   if(T.tour.just&&!$('.panel.on')&&!document.getElementById('tc-guide')){ const t=TC.TOUR.find(x=>x.id===T.tour.just); T.tour.just=null; TC.save(); if(t) tourToast(TC.L(`新手任务完成：${t.zh}  +$0.50`,`Newcomer task done: ${t.en}  +$0.50`)); } }
 /* ---------- about / contact ---------- */
-const APP_VER='1.4', APP_DATE='2026-11-26', FEEDBACK='sfycnz@gmail.com';
+const APP_VER='1.5', APP_DATE='2026-11-26', FEEDBACK='sfycnz@gmail.com';
 function aboutHTML(p){ const L=p?TC.PL:TC.L;
   return `<div class="about"><h3>${L('关于动物小镇','About My Little Town')}</h3>
   <div class="tag">${L('一个妈妈为女儿做的学习小镇：拼单词、认汉字、做数学、跳舞健身、写日记。','A learning town a mum made for her daughter: spelling, Chinese characters, maths, dance and fitness, and a diary.')}</div>

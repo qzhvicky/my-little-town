@@ -121,6 +121,7 @@ h1{font-size:40px;margin:0;font-weight:900}
 .clock{width:min(300px,28vw);height:min(300px,28vw);touch-action:none;cursor:grab;filter:drop-shadow(0 6px 8px rgba(90,40,20,.2))}
 .tbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .topts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ptintro{position:fixed;inset:0;z-index:50;background:rgba(60,40,30,.45);display:flex;align-items:center;justify-content:center;padding:14px}.ptcard{background:#FFF8EE;border-radius:28px;padding:20px 28px;max-width:min(860px,96vw);max-height:94vh;overflow:auto;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center;box-shadow:0 20px 50px rgba(0,0,0,.3)}.ptcard h2{margin:0;font-size:28px}.ptcard .clock{width:min(230px,26vw);height:min(230px,26vw)}
 .topt{background:#FFF;border-radius:18px;padding:12px 16px;box-shadow:0 4px 0 #EBCFC2;display:flex;flex-direction:column;align-items:center;gap:6px}
 .topt .digital{font-size:30px}.topt small{font-size:16px;font-weight:900;color:var(--soft)}
 .topt.right,.fopt.right,.cakebtn.right{box-shadow:0 0 0 4px var(--mint),0 4px 0 var(--mint-d)}
@@ -329,7 +330,10 @@ async function boxOrder(k,c){ const [groups,per]=k.split('x').map(Number); const
    Levels: 1 整点 → 2 半点 → 3 一刻/三刻 → 4 五分钟 → 5 烤多久（经过时间）
    Each order is one of: set the clock (drag hands) / read the clock (choose)
    ===================================================================== */
-const TIME_LV=[null,{name:'整点',step:60},{name:'半点',step:30},{name:'一刻钟',step:15},{name:'五分钟',step:5},{name:'烤多久',step:5}];
+const TIME_LV=[null,{name:'整点',en:"O'clock",step:60},{name:'半点',en:'Half past',step:30},{name:'一刻钟',en:'Quarter hours',step:15},{name:'五分钟',en:'Five minutes',step:5},{name:'烤多久',en:'How long',step:5},
+  {name:'过几分/差几分',en:'Past and to',step:5}];
+/* years: levels 1–5 = Year 3; level 6 = Year 4 (NZ: read and set to the nearest 5 minutes, using "past" and "to") */
+const YEAR_TOP={time:{3:5,4:6},frac:{3:5}}, MAXLV={time:6,frac:5};
 const fmtT=m=>{ m=((m%720)+720)%720; const h=Math.floor(m/60)||12, mm=m%60; return `${h}:${String(mm).padStart(2,'0')}`; };
 function cnN(n){ const d='零一二三四五六七八九'; if(n<10) return d[n]; if(n<20) return '十'+(n%10?d[n%10]:''); return d[Math.floor(n/10)]+'十'+(n%10?d[n%10]:''); }
 function zhT(m){ m=((m%720)+720)%720; const h=Math.floor(m/60)||12, mm=m%60; const HH=(h===2?'两':cnN(h))+'点';
@@ -364,6 +368,7 @@ function explainTime(T){ return new Promise(res=>{ shadeMinutes($('#ck'),T);
   $('#ansArea').innerHTML=`<button class="big mint" id="gotIt">${L('我看懂了 →','Got it →')}</button>`;
   say(timeWhy(T).replace(/<[^>]+>/g,'')); $('#gotIt').onclick=()=>res(); }); }
 async function ovenOrder(c,LV){ const lv=LV||B.time.lv; let kind,T0,bake;
+  if(lv===6 && Math.random()<0.85) return pastToOrder(c);
   for(let g=0;g<60;g++){ kind= lv>=5 && Math.random()<0.6 ? 'elapsed' : pick(['set','read']); T0=randTime(lv); bake=pick([10,15,20,25,30,40,45,60]);
     const sig= kind==='elapsed'? 'e'+Math.floor(T0/15)*15+'+'+bake : 't'+(T0%720); if(!SEEN.has(sig)){ SEEN.add(sig); break; } }
   const tr=pick([[tt(9),'面包'],[tt(1),'杯子蛋糕'],[tt(4),'水果派'],[tt(3),'曲奇']]);
@@ -398,13 +403,66 @@ async function ovenOrder(c,LV){ const lv=LV||B.time.lv; let kind,T0,bake;
     if(((ctl.get()-end)%720+720)%720===0){ burst(innerWidth*.35,innerHeight/2,['bell','sparkle','cupcake']); say(L(`叮！${zhT(end)}烤好啦！`,`Ding! Ready at ${enT(end)}!`)); await sleep(1200); return {k:'t5',ok:wrong===0,ms:Date.now()-t0}; }
     wrong++; say('还没到哦'); if(wrong>=2){ ctl.set(end); $('#hintArea').innerHTML=''; await new Promise(r=>{ $('#hintArea').innerHTML=`<div class="hint" style="font-size:20px">${L(`从 ${fmtT(now)} 往后数 ${bake} 分钟，就是 ${fmtT(end)}。`,`Count ${bake} minutes on from ${fmtT(now)}: it's ${fmtT(end)}.`)}</div>`; $('#ansArea').innerHTML=`<button class="big mint" id="gotIt">${L('我看懂了 →','Got it →')}</button>`; $('#gotIt').onclick=r; }); return {k:'t5',ok:false,ms:Date.now()-t0}; } } }
 
+/* ---------- Year 4: past / to (nearest 5 minutes) ---------- */
+const N12=x=>((x%720)+720)%720;
+function zhH(h){ return (h===2?'两':cnN(h))+'点'; }
+function zhPT(m){ m=N12(m); const h=Math.floor(m/60)||12, mm=m%60, nh=(h%12)+1;
+  if(mm===0) return zhH(h)+'整'; if(mm===30) return zhH(h)+'半';
+  if(mm<30) return zhH(h)+'过'+(mm===15?'一刻':cnN(mm)+'分'); return '差'+(mm===45?'一刻':cnN(60-mm)+'分')+zhH(nh); }
+const ptWords=m=>L(zhPT(m),enT(m));
+function ptPick(){ const mm=pick([5,10,15,20,25,35,40,45,50,55,35,40,50,55]); return N12((1+Math.floor(Math.random()*12))*60+mm); }
+// distractors are real times whose wording is easy to confuse: wrong hour, past↔to swapped
+function ptOpts(T){ const mm=T%60, k=mm<30?mm:60-mm; const pool= mm<30? [T-2*k, T+60, T+60-2*k, T-60] : [T-60, T+2*k, T-2*k, T+60];
+  return shuffle([T,...shuffle(pool.map(N12).filter((x,i,a)=>x!==T&&a.indexOf(x)===i)).slice(0,3)]); }
+function ptIntro(){ return new Promise(res=>{ const o=document.createElement('div'); o.className='ptintro';
+  o.innerHTML=`<div class="ptcard"><h2>${L('新本领：过几分、差几分','New skill: "past" and "to"')}</h2>
+   <div style="display:flex;gap:22px;align-items:center;justify-content:center;flex-wrap:wrap">${clockSVG('ckI')}
+   <div style="text-align:left;font-size:20px;line-height:1.7;max-width:360px">${L(
+    '长针在<b style="color:#C98A00">右边黄色</b>的时候，说「<b>过</b>」：从 12 走过了几分钟。<br>长针在<b style="color:#2D86B5">左边蓝色</b>的时候，说「<b>差</b>」：还差几分钟到下一个点。<br>比如 3:40 = <b>差二十分四点</b>。',
+    'When the long hand is on the <b style="color:#C98A00">yellow right side</b>, say <b>past</b>: minutes after the hour.<br>On the <b style="color:#2D86B5">blue left side</b>, say <b>to</b>: minutes before the next hour.<br>So 3:40 = <b>twenty to four</b>.')}</div></div>
+   <button class="big mint" id="ptGo">${L('明白啦，开始 →','Got it, let\'s go →')}</button></div>`;
+  document.body.appendChild(o); const ck=o.querySelector('#ckI'); setClock(ck,220);
+  const P=a=>[Math.sin(a*Math.PI/180)*90,-Math.cos(a*Math.PI/180)*90];
+  [['#FFD27A',0,180],['#8FD3F0',180,360]].forEach(([col,a0,a1])=>{ const [x0,y0]=P(a0),[x1,y1]=P(a1); const g=document.createElementNS('http://www.w3.org/2000/svg','path');
+    g.setAttribute('d',`M0,0L${x0},${y0}A90,90 0 0 1 ${x1},${y1}Z`); g.setAttribute('fill',col); g.setAttribute('opacity','.5'); ck.querySelector('circle').after(g); });
+  say(L('新本领！长针在右边说过几分，在左边说差几分。比如三点四十，就是差二十分四点。','New skill! When the long hand is on the right, say past. On the left, say to. So three forty is twenty to four.'));
+  o.querySelector('#ptGo').onclick=()=>{ o.remove(); res(); }; }); }
+async function pastToOrder(c){ if(!B.time.introY4){ await ptIntro(); B.time.introY4=TC.today(); TC.save(); }
+  let kind,T0; for(let g=0;g<60;g++){ kind=pick(['read','read','set','d2w','w2d']); T0=ptPick(); const sig='p'+T0; if(!SEEN.has(sig)){ SEEN.add(sig); break; } }
+  const tr=pick([[tt(9),'面包'],[tt(1),'杯子蛋糕'],[tt(4),'水果派'],[tt(3),'曲奇']]); const t0=Date.now(); let wrong=0; window.__ans=T0;
+  const done=ok=>({k:'t6',ok,ms:Date.now()-t0});
+  if(kind==='set'){ $('#stepName').textContent=L('拨钟','Set the clock');
+    splitLayout(c,L(`我 <b>${zhPT(T0)}</b> 来拿${tr[1]}${tr[0]}，请把钟拨好！`,`I'll pick up my ${tEn(tr[1])} ${tr[0]} at <b>${enT(T0)}</b>. Please set the clock!`),L(`我${zhPT(T0)}来拿${tr[1]}，请把钟拨到${zhPT(T0)}`,`I'll come at ${enT(T0)}. Please set the clock to ${enT(T0)}.`),`<span class="digital" id="dig" style="visibility:hidden">12:00</span>`);
+    $('#work').innerHTML=clockSVG('ck')+`<div class="hint">${L('拖动<span style="color:var(--pink-d)">粉色长针</span>转一转，短针会跟着走','Drag the <span style="color:var(--pink-d)">pink long hand</span> around. The short hand follows.')}</div>`;
+    const ctl=dragClock($('#ck'),0,5,t=>{ $('#dig').textContent=fmtT(t); });
+    $('#ansArea').innerHTML=`<div class="tbtns"><button class="mini" data-d="-60">${L('−1 小时','−1 hour')}</button><button class="mini" data-d="60">${L('+1 小时','+1 hour')}</button><button class="mini" data-d="-5">${L('−5 分','−5 min')}</button><button class="mini" data-d="5">${L('+5 分','+5 min')}</button></div><button class="big mint" id="setOk">${L('✓ 拨好了','✓ Done')}</button>`;
+    $$('.tbtns button').forEach(b=>b.onclick=()=>ctl.set(ctl.get()+ +b.dataset.d));
+    for(;;){ await new Promise(r=>$('#setOk').onclick=r); const got=N12(ctl.get());
+      if(got===T0){ $('#dig').style.visibility='visible'; burst(innerWidth*.35,innerHeight/2); say(L(`拨对啦！${zhPT(T0)}，就是${fmtT(T0)}`,`Yes! ${enT(T0)} is ${fmtT(T0)}.`)); await sleep(1400); return done(wrong===0); }
+      wrong++; say(L('还不对哦，再看看','Not yet, look again'));
+      $('#hintArea').innerHTML=`<div class="hint">${T0%60<30?L('「过」：长针从 12 往右走','"past": the long hand goes right from 12'):L('「差」：长针停在 12 的左边，还差几分钟才到 12','"to": the long hand stops left of 12, that many minutes before 12')}</div>`;
+      if(wrong>=2){ ctl.set(T0); $('#dig').style.visibility='visible'; await explainTime(T0); return done(false); } } }
+  // the three choose-an-answer kinds
+  const opts=ptOpts(T0); const wordsOpt=kind!=='w2d';
+  let ask,speech,eq,work;
+  if(kind==='read'){ ask=L(`我的${tr[1]}${tr[0]}在烤箱里，现在是<b>过几分还是差几分</b>？`,`My ${tEn(tr[1])} ${tr[0]} are in the oven. What time is it, in <b>words</b>?`); speech=L('烤箱上的钟现在是几点？用过几分、差几分来说','What time is it? Say it with past or to.'); eq=L('看钟，选一选','Look at the clock and choose'); work=clockSVG('ck'); }
+  else if(kind==='d2w'){ ask=L(`烤箱上的电子钟显示 <b>${fmtT(T0)}</b>，用<b>过几分 / 差几分</b>怎么说？`,`The oven display shows <b>${fmtT(T0)}</b>. How do you say it with <b>past</b> or <b>to</b>?`); speech=L(`电子钟显示${fmtT(T0)}，用过几分差几分怎么说？`,`The display shows ${fmtT(T0)}. How do you say it with past or to?`); eq=L('选出说法','Choose the words'); work=`<div style="display:flex;flex-direction:column;align-items:center;gap:14px"><span class="digital" style="font-size:72px">${fmtT(T0)}</span><div id="ckWrap" style="display:none">${clockSVG('ck')}</div></div>`; }
+  else { ask=L(`我 <b>${zhPT(T0)}</b> 来拿${tr[1]}${tr[0]}，电子钟上会显示几点？`,`I'll come at <b>${enT(T0)}</b>. What will the oven display show?`); speech=L(`我${zhPT(T0)}来拿，电子钟上显示几点？`,`I'll come at ${enT(T0)}. What will the display show?`); eq=L('选出电子钟','Choose the display'); work=`<div id="ckWrap" style="display:none">${clockSVG('ck')}</div><div class="hint" style="font-size:22px">${ptWords(T0)}</div>`; }
+  $('#stepName').textContent= kind==='read'?L('认钟','Read the clock'):L('过几分/差几分','Past and to');
+  splitLayout(c,ask,speech,eq); $('#work').innerHTML=work; if(kind==='read') setClock($('#ck'),T0);
+  $('#ansArea').innerHTML=`<div class="topts">${opts.map(o=>`<button class="topt" data-t="${o}">${wordsOpt?`<span style="font-size:22px;font-weight:900;color:#5A3A30">${ptWords(o)}</span>`:`<span class="digital">${fmtT(o)}</span>`}</button>`).join('')}</div>`;
+  const reveal=()=>{ const w=$('#ckWrap'); if(w){ w.style.display=''; setClock($('#ck'),T0); } };
+  return await new Promise(res=>$$('.topt').forEach(b=>b.onclick=async()=>{ if(+b.dataset.t===T0){ b.classList.add('right'); burst(innerWidth*.7,innerHeight/2); say(L(`${zhPT(T0)}，就是${fmtT(T0)}`,`${enT(T0)}. That's ${fmtT(T0)}.`)); await sleep(1300); res(done(wrong===0)); }
+    else { wrong++; b.classList.add('wrong'); if(wrong>=2){ $$('.topt').forEach(x=>x.disabled=true); $$('.topt').find(x=>+x.dataset.t===T0).classList.add('right'); reveal(); await explainTime(T0); res(done(false)); }
+      else say(T0%60<30?L('长针在右边，是「过」几分哦','The long hand is on the right side, so it is past'):L('长针在左边，是「差」几分到下一个点','The long hand is on the left side, so it is to the next hour')); } })); }
+
 /* =====================================================================
    蛋糕柜（分数）
    Levels: 1 一半 & 平均分 → 2 四分之一 → 3 三分之一 → 4 几分之几（3/4, 5/8）→ 5 比大小
    ===================================================================== */
 const CAKE_INFO={straw:{zh:'草莓蛋糕',en:'strawberry cake'},choc:{zh:'巧克力蛋糕',en:'chocolate cake'},crepe:{zh:'千层蛋糕',en:'mille crepe cake'},pie:{zh:'草莓派',en:'strawberry pie'},lemon:{zh:'柠檬挞',en:'lemon tart'},blue:{zh:'蓝莓芝士蛋糕',en:'blueberry cheesecake'}};
 let CAKES=Object.keys(CAKE_INFO), CAKE='straw', cakeIx=Math.floor(Math.random()*6); const CK=()=>CAKE_INFO[CAKE];
-const FR_LV=[null,{name:'一半',dens:[2]},{name:'四分之一',dens:[2,4]},{name:'三分之一',dens:[2,3,4]},{name:'几分之几',dens:[3,4,6,8]},{name:'比大小',dens:[2,3,4,6,8]}];
+const FR_LV=[null,{name:'一半',en:'Halves',dens:[2]},{name:'四分之一',en:'Quarters',dens:[2,4]},{name:'三分之一',en:'Thirds',dens:[2,3,4]},{name:'几分之几',en:'Fractions of a whole',dens:[3,4,6,8]},{name:'比大小',en:'Comparing',dens:[2,3,4,6,8]}];
 const zhF=(n,d)=> d===2&&n===1?'二分之一（一半）':`${NUM[d]||d}分之${NUM[n]||n}`;
 const fracHTML=(n,d)=>`<span class="frac"><span>${n}</span><span>${d}</span></span>`;
 function cakeSVG(id,d,{uneven=false,taken=[],sel=[],size=240}={}){ const R=100; let angs=Array.from({length:d+1},(_,i)=>i/d*360);
@@ -461,12 +519,16 @@ async function cakeOrder(c,LV){ const lv=LV||B.frac.lv; const dens=FR_LV[Math.mi
   return await new Promise(res=>$$('.cakebtn').forEach(b=>b.onclick=async()=>{ if(+b.dataset.d===big){ b.classList.add('right'); say(L(`对！${zhF(1,big)}更大，切的块数越少，每一块越大`,`Yes! ${enF(1,big)} is bigger. Fewer pieces means bigger pieces.`)); burst(innerWidth*.35,innerHeight/2,['cupcake','sparkle']); await sleep(1600); res({k:'f5',ok:wrong===0,ms:Date.now()-t0}); } else { wrong++; b.classList.add('wrong'); say('切的块数越多，每一块就越小哦'); } })); }
 
 /* level-up rule for time & fractions: 5 first-try correct in a row → next level; 2 misses in a row → stay with gentler orders */
-function levelStep(S,ok,max){ S.streak=ok?(S.streak||0)+1:0; S.done=(S.done||0)+1; S.okN=(S.okN||0)+(ok?1:0); if(S.streak>=5 && S.lv<max){ S.lv++; S.streak=0; return true; } return false; }
+function levelStep(S,ok,max){ S.streak=ok?(S.streak||0)+1:0; S.done=(S.done||0)+1; S.okN=(S.okN||0)+(ok?1:0); if(S.streak>=5 && S.lv<max){ (S.passed=S.passed||{})[S.lv]=TC.today(); S.lv++; S.streak=0; return true; } return false; }
+const isYearTop=(kind,lv)=>Object.values(YEAR_TOP[kind]).includes(lv);
 
 
-/* graduation: 5 in a row on the top level of 看时间 / 分数 → Year 3 badge */
-async function checkGrad(kind){ const S=kind==='time'?B.time:B.frac; const id=TC.badgeId(kind,3);
-  if(S.lv>=5 && (S.streak||0)>=5 && !TC.hasBadge(id)) return TC.awardBadge(id, kind==='time'?L('你在烤箱计时的最高关连续答对了 5 次！','5 in a row on the top level of oven timing!'):L('你在切蛋糕的最高关连续答对了 5 次！','5 in a row on the top level of cake cutting!'));
+/* graduation: pass the top level of a school year (5 in a row there) → that year's badge.
+   Passing it by levelling up is recorded in S.passed; a parent moving the level by hand does not award badges. */
+async function checkGrad(kind){ const S=kind==='time'?B.time:B.frac, tops=YEAR_TOP[kind];
+  for(const y of Object.keys(tops).map(Number).sort((a,b)=>a-b)){ const id=TC.badgeId(kind,y), top=tops[y]; if(TC.hasBadge(id)) continue;
+    const ok= S.lv>top ? !!(S.passed&&S.passed[top]) : (S.lv===top && (S.streak||0)>=5); if(!ok) break;
+    await TC.awardBadge(id, kind==='time'?L(`你通过了烤箱计时 Year ${y} 的最后一关！`,`You passed the last Year ${y} level of oven timing!`):L(`你通过了切蛋糕 Year ${y} 的最后一关！`,`You passed the last Year ${y} level of cake cutting!`)); }
   return false; }
 /* ---------- a shift (6 orders) ---------- */
 async function openShop(kind='mix'){ if(TC.guard()) return; go('play'); const used=[], log={d:TC.today(),ts:Date.now(),kind,items:[]};
@@ -494,9 +556,9 @@ async function openShop(kind='mix'){ if(TC.guard()) return; go('play'); const us
   $('#again').onclick=()=>TC.afterReward(()=>openShop(kind)); $('#toShop').onclick=()=>TC.afterReward(()=>go('home')); }
 
 
-async function otherShift(kind){ const S= kind==='time'?B.time:B.frac, max=kind==='time'?5:5, LV=kind==='time'?TIME_LV:FR_LV; const log={d:TC.today(),ts:Date.now(),kind,items:[]}; let up=false;
+async function otherShift(kind){ const S= kind==='time'?B.time:B.frac, max=MAXLV[kind], LV=kind==='time'?TIME_LV:FR_LV; const log={d:TC.today(),ts:Date.now(),kind,items:[]}; let up=false;
   SEEN=new Set(); let streak=0, chalUsed=false;
-  for(let i=0;i<ORDERS;i++){ const chal= streak>=3 && !chalUsed && S.lv<max && i<ORDERS-1; if(chal) chalUsed=true; setDots(ORDERS,i,chal); const c=customer();
+  for(let i=0;i<ORDERS;i++){ const chal= streak>=3 && !chalUsed && S.lv<max && !isYearTop(kind,S.lv) && i<ORDERS-1; if(chal) chalUsed=true; setDots(ORDERS,i,chal); const c=customer();
     if(chal){ say(L('哇，挑战单来啦！难一点点哦','Wow, a challenge order! A little harder.')); await sleep(1600); }
     const r= kind==='time'? await ovenOrder(c,chal?S.lv+1:0) : await cakeOrder(c,chal?S.lv+1:0);
     log.items.push({k:r.k,ok:r.ok,ms:r.ms,lv:chal?S.lv+1:S.lv,chal}); streak=r.ok?streak+1:0;
@@ -505,7 +567,7 @@ async function otherShift(kind){ const S= kind==='time'?B.time:B.frac, max=kind=
   $('#stepName').textContent='打烊啦'; $('#dots').innerHTML='';
   $('#stage').innerHTML=`<img src="../assets/outfits/${T.outfit}.webp" style="height:220px" onerror="this.remove()"><h1>6 单都做完啦！</h1>
    <div style="font-size:22px">一次就做对 <b style="color:var(--pink-d)">${good}</b> 单</div><div class="chip" style="font-size:24px">${TC.icon('coin')} +${TC.fmt(cents)}</div>
-   ${up?`<div style="font-size:21px;font-weight:900;color:#2E8B74">升级啦！下一关：${LV[S.lv].name}</div>`:''}${TC.hasBadge(TC.badgeId(kind,3))&&S.lv>=5?`<div style="font-size:18px;color:#8A7F99">${L('Year 3 已经毕业！Year 4 的新关卡很快就来。','Year 3 done! Year 4 levels are coming soon.')}</div>`:''}
+   ${up?`<div style="font-size:21px;font-weight:900;color:#2E8B74">${L(`升级啦！下一关：${LV[S.lv].name}`,`Level up! Next: ${LV[S.lv].en}`)}</div>`:''}${(()=>{ const yTop=Math.max(...Object.keys(YEAR_TOP[kind]).map(Number)); return S.lv>=max&&TC.hasBadge(TC.badgeId(kind,yTop))?`<div style="font-size:18px;color:#8A7F99">${L(`Year ${yTop} 已经毕业！Year ${yTop+1} 的新关卡很快就来。`,`Year ${yTop} done! Year ${yTop+1} levels are coming soon.`)}</div>`:''; })()}
    ${tr.allDoneNow?`<div style="font-size:21px;font-weight:900;color:#E2683F">${TC.L(`今天的任务全部完成！奖励 ${TC.fmt(tr.bonus)} + 1 个印章`,`All today's tasks done! Bonus ${TC.fmt(tr.bonus)} + 1 stamp`)}</div>`:''}
    <div style="display:flex;gap:14px"><button class="big pink" id="again">再来 6 单</button><button class="big white" id="toShop">回店里</button></div>`;
   burst(innerWidth/2,innerHeight/3,['coin','cupcake','cupcake','sparkle'],18); say(`打烊啦！今天一次做对${good}单`+(up?'，还升级了！':''));
@@ -549,7 +611,7 @@ function openParent(){ go('parent'); const last=B.sessions.slice(-10); const ite
   $('#pBody').insertAdjacentHTML('beforeend',`<div class="pc"><h3>看时间 & 分数</h3>
     <div style="font-size:16px;line-height:1.9">看时间：第 ${B.time.lv} 关「${TIME_LV[B.time.lv].name}」 · 连续一次答对 ${B.time.streak||0}/5 · 共做 ${B.time.done||0} 单，一次答对 ${B.time.okN||0}<br>
     分数：第 ${B.frac.lv} 关「${FR_LV[B.frac.lv].name}」 · 连续一次答对 ${B.frac.streak||0}/5 · 共做 ${B.frac.done||0} 单，一次答对 ${B.frac.okN||0}</div>
-    <div class="muted" style="font-size:13px;margin:6px 0">规则：连续 5 单一次做对就升一关。看时间：整点 → 半点 → 一刻钟 → 五分钟 → 烤多久（经过时间）。分数：一半/平均分 → 四分之一 → 三分之一 → 几分之几 → 比大小。</div>
+    <div class="muted" style="font-size:13px;margin:6px 0">规则：连续 5 单一次做对就升一关。看时间：整点 → 半点 → 一刻钟 → 五分钟 → 烤多久（经过时间）→ 过几分/差几分（Year 4）。每个年级的最后一关连续做对 5 单就毕业，得一枚徽章。分数：一半/平均分 → 四分之一 → 三分之一 → 几分之几 → 比大小。</div>
     看时间关卡 <select id="tlv">${TIME_LV.slice(1).map((x,i)=>`<option value="${i+1}" ${B.time.lv===i+1?'selected':''}>${i+1} ${x.name}</option>`).join('')}</select>　
     分数关卡 <select id="flv">${FR_LV.slice(1).map((x,i)=>`<option value="${i+1}" ${B.frac.lv===i+1?'selected':''}>${i+1} ${x.name}</option>`).join('')}</select></div>`);
   $('#tlv').onchange=e=>{ B.time.lv=+e.target.value; B.time.streak=0; TC.save(); }; $('#flv').onchange=e=>{ B.frac.lv=+e.target.value; B.frac.streak=0; TC.save(); };
