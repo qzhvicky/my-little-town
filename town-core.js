@@ -469,7 +469,7 @@ const BADGE_GAMES=[
 const BADGE_YEARS=[1,2,3,4];   // tiers (kept under the old export name)
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const BADGE_BONUS={1:200,2:200,3:300,4:500};
-const BADGE_IMG={};   // id → true once a drawn badge exists at assets/badges/<id>.webp
+const BADGE_IMG={}; ['time','frac','mul'].forEach(g=>[1,2,3,4].forEach(t=>BADGE_IMG[g+'-'+t]=true));   // drawn badges (ChatGPT, 2026-12-09) at assets/badges/<id>.webp
 function badgeId(g,t){ return g+'-'+t; }
 function badgeInfo(id){ const m=/^(\w+)-(\d)$/.exec(id||''); if(!m) return null; const G=BADGE_GAMES.find(x=>x.g===m[1]); const t=+m[2]; if(!G||!BADGE_TIERS[t]) return null;
   const n=G.names[t]; return {id,g:G.g,y:t,t,G,T:BADGE_TIERS[t],zh:n[0],en:n[1],cheer:L(n[2],n[3]),nz:G.nz[t]}; }
@@ -478,7 +478,7 @@ function badgesOf(){ return (T&&T.badges)||{}; }
 function hasBadge(id){ return !!badgesOf()[id]; }
 function migrateBadges(){ const B=T&&T.badges; if(!B) return; Object.keys(B).forEach(k=>{ const m=/^(\w+)-y(\d)$/.exec(k); if(m){ const nk=m[1]+'-'+(+m[2]-2); if(!B[nk]) B[nk]=B[k]; delete B[k]; } }); }
 function medalSVG(id,earned=true,size=120){ const b=badgeInfo(id); if(!b) return '';
-  if(earned&&BADGE_IMG[id]) return `<img class="medal" src="${ROOT}/assets/badges/${id}.webp" width="${size}" height="${size*1.25}" alt="${esc(L(b.zh,b.en))}" style="object-fit:contain">`;
+  if(BADGE_IMG[id]) return `<img class="medal${earned?'':' locked'}" src="${ROOT}/assets/badges/${id}.webp" width="${Math.round(size*1.15)}" height="${Math.round(size*1.15)}" alt="${esc(L(b.zh,b.en))}" style="object-fit:contain;${earned?'':'filter:grayscale(1) brightness(1.12);opacity:.45'}">`;
   const tr=b.T, rim=earned?tr.rim:'#D8CFC5', bg=earned?tr.bg:'#EEE8E1', c=earned?b.G.color:'#CFC6BC', top=b.t===4;
   const hat=earned&&b.t>=3?`<g transform="translate(60 38)"><path d="M-17 6 Q-24 -10 -9 -12 Q-4 -24 6 -16 Q20 -20 18 -4 Q22 4 16 6Z" fill="#fff" stroke="${tr.rim}" stroke-width="2"/><rect x="-15" y="4" width="30" height="8" rx="3" fill="#fff" stroke="${tr.rim}" stroke-width="2"/></g>`:'';
   return `<svg class="medal${earned?'':' locked'}" viewBox="0 0 120 150" width="${size}" height="${size*1.25}" aria-label="${esc(L(b.zh,b.en))}">
@@ -532,7 +532,7 @@ function openBadgeWall(place,prog){ badgeCss(); const B=badgesOf(); const games=
    <div class="tcb-tiers"><div class="nm"></div>${BADGE_YEARS.map(t=>`<div>${esc(L(BADGE_TIERS[t].zh,BADGE_TIERS[t].en))}</div>`).join('')}</div>
    ${games.map(G=>`<div class="tcb-row"><div class="nm">${esc(L(G.zh,G.en))}</div><div class="ms">${BADGE_YEARS.map(t=>{ const id=badgeId(G.g,t), e=!!B[id], nm=G.names[t], p=prog&&prog[id];
      const sub= e?B[id].d : !(G.open||[]).includes(t)? L('即将开放','Coming soon') : p!=null? `<i class="tcb-bar"><b style="width:${Math.round(p*100)}%"></b></i>${Math.round(p*100)}%` : L('还没拿到','Not yet');
-     return `<button class="tcb-m" data-b="${id}" ${e?'':'disabled'}>${medalSVG(id,e,60)}<em>${esc(L(nm[0],nm[1]))}</em><span>${sub}</span></button>`; }).join('')}</div></div>`).join('')}</div>`;
+     return `<button class="tcb-m" data-b="${id}" ${e?'':'disabled'}>${medalSVG(id,e,72)}<em>${esc(L(nm[0],nm[1]))}</em><span>${sub}</span></button>`; }).join('')}</div></div>`).join('')}</div>`;
   document.body.appendChild(o); o.querySelector('.tcb-x').onclick=()=>o.remove(); o.onclick=e=>{ if(e.target===o) o.remove(); const m=e.target.closest('[data-b]'); if(m&&!m.disabled) showCert(m.dataset.b); }; }
 /* ---------- background music: one looping track per place (assets/music/<name>.mp3) ---------- */
 let BG=null, BGname=null, duckN=0, bgWant=null;

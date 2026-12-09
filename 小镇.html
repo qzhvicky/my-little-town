@@ -838,7 +838,7 @@ async function tourPrize(){ if(!T.tour||!T.tour.prize) return false; T.tour.priz
 function tourWatch(){ updateTourChip(); if(!T.tour) return; if(T.tour.prize&&!$('.panel.on')){ tourPrize(); return; }
   if(T.tour.just&&!$('.panel.on')&&!document.getElementById('tc-guide')){ const t=TC.TOUR.find(x=>x.id===T.tour.just); T.tour.just=null; TC.save(); if(t) tourToast(TC.L(`新手任务完成：${t.zh}  +$0.50`,`Newcomer task done: ${t.en}  +$0.50`)); } }
 /* ---------- about / contact ---------- */
-const APP_VER='1.6', APP_DATE='2026-11-26', FEEDBACK='sfycnz@gmail.com';
+const APP_VER='1.7', APP_DATE='2026-11-26', FEEDBACK='sfycnz@gmail.com';
 function aboutHTML(p){ const L=p?TC.PL:TC.L;
   return `<div class="about"><h3>${L('关于动物小镇','About My Little Town')}</h3>
   <div class="tag">${L('一个妈妈为女儿做的学习小镇：拼单词、认汉字、做数学、跳舞健身、写日记。','A learning town a mum made for her daughter: spelling, Chinese characters, maths, dance and fitness, and a diary.')}</div>
