@@ -85,7 +85,7 @@ let LOAD_FAILED=false;
 const ready=(async()=>{ try{ T=await kvGet('state'); }catch(e){ T=null; LOAD_FAILED=true; }
   if(LOAD_FAILED){ // never overwrite saved progress with a blank town just because reading failed once
     setTimeout(()=>{ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483600;background:rgba(40,30,50,.7);display:flex;align-items:center;justify-content:center;font:800 22px system-ui;color:#fff;text-align:center;padding:30px'; d.innerHTML=(LANG==='en'?'The town could not load your progress just now.<br>Please close this tab and open the game again.':'小镇这次没能读到你的进度。<br>请关掉这个页面，重新打开游戏。'); document.body&&document.body.appendChild(d); },300); }
-  if(!T) T=fresh();
+  if(!T) T=fresh(); try{ migrateBadges(); }catch(e){}
   T.settings=Object.assign(fresh().settings,T.settings||{}); T.diary=T.diary||[]; T.notes=T.notes||[];
   if(T.settings.lang&&T.settings.lang!==LANG){ try{ localStorage.setItem('mlt_lang',T.settings.lang); }catch(e){} if(!T.settings.langSynced){ T.settings.langSynced=1; } }
   await migrateSpelling(); tourInit(); return T; })();
@@ -443,28 +443,52 @@ function guide(def,{auto=true,btn=true}={}){ guideCss();
     const left=document.documentElement.dataset.musPos==='left'; b.style[left?'left':'right']='76px'; b.onclick=()=>guideShow(def); document.body.appendChild(b); }
   const seen=T&&T.guideSeen&&T.guideSeen[def.key]; const vet=T&&T.tour&&T.tour.skip;
   if(auto&&!seen&&!vet) return guideShow(def); return Promise.resolve(); }
-/* ---------- badges: graduation medals for each game, shown on the wall in Ruby's room ---------- */
+/* ---------- badges: each game's skills have 4 tiers (little chef → grand wizard); shown on a shelf inside that game's building ---------- */
+const BADGE_TIERS=[null,
+ {zh:'面包小帮手',en:'Little Bakery Helper',rim:'#C98A5B',bg:'#F3C9A0'},
+ {zh:'甜点小能手',en:'Junior Pastry Chef',rim:'#A9B4C2',bg:'#E3E9F1'},
+ {zh:'烘焙小专家',en:'Pastry Pro',rim:'#E2A91B',bg:'#FFE08A'},
+ {zh:'甜点大魔法师',en:'Grand Pastry Wizard',rim:'#B07CE8',bg:'#FFD6F0'}];
+// names from the ChatGPT brainstorm (方案一 甜点大师成长记); nz = roughly which NZ school year the content matches (shown to parents only)
 const BADGE_GAMES=[
- {g:'time',icon:'clock',color:'#3D8FD1',zh:'面包店 · 看时间',en:'Bakery · Telling Time',open:[3,4]},
- {g:'frac',icon:'cupcake',color:'#E06C9F',zh:'面包店 · 分数',en:'Bakery · Fractions',open:[3]}];
-const BADGE_YEARS=[3,4,5,6];
+ {g:'time',place:'bakery',icon:'clock',color:'#3D8FD1',zh:'看时间',en:'Telling Time',open:[1,2],nz:[0,3,4,5,6],names:[null,
+   ['烤箱小管家','Oven Time Helper','你会看整点、半点和五分钟啦！烤箱什么时候响，你都知道！','You can read o\'clock, half past and five-minute times! You always know when the oven will ding!'],
+   ['分秒小管家','Minute Keeper','过几分、差几分都难不倒你，你的眼睛就是最准的小闹钟！','Past, to and every minute: your eyes are the best little clock!'],
+   ['时光烘焙师','Time Baker','上午下午、经过多久，你都能算出来！','Morning, afternoon and how long it takes: you can work them all out!'],
+   ['时光大魔法师','Grand Time Wizard','24 小时制和时刻表都能读懂！你是面包店的时间魔法大师！','24-hour time and timetables too! You are the bakery\'s Time Wizard!']]},
+ {g:'frac',place:'bakery',icon:'cupcake',color:'#E06C9F',zh:'分数',en:'Fractions',open:[1],nz:[0,3,4,5,6],names:[null,
+   ['蛋糕小切手','Cake Slicing Helper','你会把蛋糕公平地分成小份啦！每一块都切得真漂亮！','You can share a cake fairly! Every slice is just right!'],
+   ['分数小魔厨','Fraction Chef','一样大的蛋糕，你能找到不同的切法！分数的秘密被你发现啦！','You found different ways to cut the same cake! You know the fraction secret!'],
+   ['配方调配师','Recipe Expert','分数、小数和加减法都会用！你调配方的本领越来越棒啦！','Fractions, decimals, adding and taking away: your recipes are amazing!'],
+   ['配方大魔法师','Grand Recipe Wizard','百分比、打折和分数都难不倒你！你创造出了自己的甜点魔法！','Percents, discounts and fractions: you made your own dessert magic!']]},
+ {g:'mul',place:'bakery',icon:'star',color:'#F08A3C',zh:'乘法',en:'Times Tables',open:[1,2,3,4],nz:[0,3,4,5,6],names:[null,
+   ['点心排排手','Cookie Row Helper','你会把点心排得整整齐齐！2、5、10 的乘法学会啦！','Your treats are in neat rows! You know the 2, 5 and 10 times tables!'],
+   ['点心排列师','Cookie Array Chef','3、4、6 的点心阵列你都能排好！又快又准！','You can make 3, 4 and 6 arrays! Quick and right!'],
+   ['阵列小专家','Array Expert','7、8、9 也全部拿下！再多的订单也难不倒你！','7, 8 and 9 too! No order is too big for you!'],
+   ['乘法大魔法师','Grand Times-Table Wizard','所有乘法表都又快又准！你是点心王国的计算冠军！','Every times table, fast and right! You are the champion of the treat kingdom!']]}];
+const BADGE_YEARS=[1,2,3,4];   // tiers (kept under the old export name)
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
-const BADGE_BONUS={3:200,4:200,5:300,6:500};
-function badgeId(g,y){ return g+'-y'+y; }
-function badgeInfo(id){ const [g,y]=id.split('-y'); const G=BADGE_GAMES.find(x=>x.g===g); return G?{id,g,y:+y,G}:null; }
+const BADGE_BONUS={1:200,2:200,3:300,4:500};
+const BADGE_IMG={};   // id → true once a drawn badge exists at assets/badges/<id>.webp
+function badgeId(g,t){ return g+'-'+t; }
+function badgeInfo(id){ const m=/^(\w+)-(\d)$/.exec(id||''); if(!m) return null; const G=BADGE_GAMES.find(x=>x.g===m[1]); const t=+m[2]; if(!G||!BADGE_TIERS[t]) return null;
+  const n=G.names[t]; return {id,g:G.g,y:t,t,G,T:BADGE_TIERS[t],zh:n[0],en:n[1],cheer:L(n[2],n[3]),nz:G.nz[t]}; }
+function badgeName(id){ const b=badgeInfo(id); return b?L(b.zh,b.en):''; }
 function badgesOf(){ return (T&&T.badges)||{}; }
 function hasBadge(id){ return !!badgesOf()[id]; }
-function medalSVG(id,earned=true,size=120){ const b=badgeInfo(id); if(!b) return ''; const c=earned?b.G.color:'#CFC6BC', gold=b.y===6, rim=earned?(gold?'#F2B705':'#FFFFFF'):'#EDE6DE';
-  const uid='m'+Math.random().toString(36).slice(2,7);
-  return `<svg class="medal${earned?'':' locked'}" viewBox="0 0 120 150" width="${size}" height="${size*1.25}" aria-label="${esc(L(b.G.zh,b.G.en))} Year ${b.y}">
+function migrateBadges(){ const B=T&&T.badges; if(!B) return; Object.keys(B).forEach(k=>{ const m=/^(\w+)-y(\d)$/.exec(k); if(m){ const nk=m[1]+'-'+(+m[2]-2); if(!B[nk]) B[nk]=B[k]; delete B[k]; } }); }
+function medalSVG(id,earned=true,size=120){ const b=badgeInfo(id); if(!b) return '';
+  if(earned&&BADGE_IMG[id]) return `<img class="medal" src="${ROOT}/assets/badges/${id}.webp" width="${size}" height="${size*1.25}" alt="${esc(L(b.zh,b.en))}" style="object-fit:contain">`;
+  const tr=b.T, rim=earned?tr.rim:'#D8CFC5', bg=earned?tr.bg:'#EEE8E1', c=earned?b.G.color:'#CFC6BC', top=b.t===4;
+  const hat=earned&&b.t>=3?`<g transform="translate(60 38)"><path d="M-17 6 Q-24 -10 -9 -12 Q-4 -24 6 -16 Q20 -20 18 -4 Q22 4 16 6Z" fill="#fff" stroke="${tr.rim}" stroke-width="2"/><rect x="-15" y="4" width="30" height="8" rx="3" fill="#fff" stroke="${tr.rim}" stroke-width="2"/></g>`:'';
+  return `<svg class="medal${earned?'':' locked'}" viewBox="0 0 120 150" width="${size}" height="${size*1.25}" aria-label="${esc(L(b.zh,b.en))}">
    <path d="M38 6 L56 70 L44 74 L30 10Z" fill="${earned?'#E2546F':'#DDD5CC'}"/><path d="M82 6 L64 70 L76 74 L90 10Z" fill="${earned?'#4A7FD4':'#D3CBC2'}"/>
-   <circle cx="60" cy="92" r="50" fill="${rim}" stroke="${earned?'rgba(0,0,0,.12)':'#C8BFB5'}" stroke-width="2"/>
-   <circle cx="60" cy="92" r="43" fill="${c}"/>
-   <circle cx="60" cy="84" r="25" fill="#fff" opacity="${earned?1:.6}"/>
-   ${earned?`<image href="${ROOT}/assets/icons/${b.G.icon}.png" x="43" y="67" width="34" height="34"/>`:`<text x="60" y="95" text-anchor="middle" font-size="30" font-weight="900" fill="#BDB3A8" font-family="system-ui">?</text>`}
-   <rect x="30" y="112" width="60" height="18" rx="9" fill="${earned?'rgba(255,255,255,.92)':'#E8E1D9'}"/>
-   <text x="60" y="125.5" text-anchor="middle" font-size="12.5" font-weight="900" fill="${earned?b.G.color:'#A99F94'}" font-family="ui-rounded,system-ui">YEAR ${b.y}</text>
-   ${gold&&earned?`<path id="${uid}" d="M60 42 l4 9 10 1 -7.5 7 2 10 -8.5 -5 -8.5 5 2 -10 -7.5 -7 10 -1z" fill="#F2B705" stroke="#fff" stroke-width="1.5"/>`:''}</svg>`; }
+   ${top&&earned?Array.from({length:12},(_,i)=>{ const a=i*30*Math.PI/180; return `<circle cx="${60+Math.sin(a)*54}" cy="${92-Math.cos(a)*54}" r="4" fill="${['#FF7AA8','#FFC23D','#6FD3A8','#6FB7FF'][i%4]}"/>`; }).join(''):''}
+   <circle cx="60" cy="92" r="50" fill="${rim}"/><circle cx="60" cy="92" r="44" fill="${bg}"/>
+   <circle cx="60" cy="88" r="27" fill="#fff" opacity="${earned?1:.6}"/>
+   ${earned?`<image href="${ROOT}/assets/icons/${b.G.icon}.png" x="42" y="70" width="36" height="36"/>`:`<text x="60" y="99" text-anchor="middle" font-size="30" font-weight="900" fill="#BDB3A8" font-family="system-ui">?</text>`}
+   ${hat}
+   <g>${Array.from({length:b.t},(_,i)=>`<circle cx="${60+(i-(b.t-1)/2)*13}" cy="128" r="5.5" fill="${earned?c:'#D8CFC5'}" stroke="#fff" stroke-width="2"/>`).join('')}</g></svg>`; }
 function badgeCss(){ if(document.getElementById('tc-badge-css')) return; const s=document.createElement('style'); s.id='tc-badge-css'; s.textContent=`
 .tcb-ov{position:fixed;inset:0;z-index:2147481000;background:rgba(40,28,56,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:ui-rounded,"SF Pro Rounded","PingFang SC",system-ui,sans-serif;color:#3B3049;animation:tcgIn .25s}
 .tcb-card{background:#FFF8EE;border-radius:28px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:26px 30px;max-width:min(920px,96vw);max-height:92vh;overflow:auto;position:relative;text-align:center}
@@ -472,7 +496,9 @@ function badgeCss(){ if(document.getElementById('tc-badge-css')) return; const s
 .tcb-btns{display:flex;gap:12px;justify-content:center;margin-top:16px;flex-wrap:wrap}.tcb-btns button{font:900 19px ui-rounded,system-ui;border:none;border-radius:999px;padding:12px 24px;cursor:pointer;background:#F1EAE2;color:#5A4A3C}.tcb-btns .go{background:#FF8A6B;color:#fff;box-shadow:0 4px 0 #D96A4C}
 .tcb-pop .medal{animation:tcbPop .9s cubic-bezier(.3,1.6,.5,1) both;filter:drop-shadow(0 8px 14px rgba(0,0,0,.25))}@keyframes tcbPop{from{transform:scale(.2) rotate(-30deg);opacity:0}}
 .tcb-row{display:flex;align-items:center;gap:14px;padding:12px 6px;border-top:2px dashed #EADFD2;text-align:left}.tcb-row:first-of-type{border-top:none}
-.tcb-row .nm{width:170px;font-weight:900;font-size:17px;flex:0 0 auto}.tcb-row .ms{display:flex;gap:10px;flex-wrap:wrap}
+.tcb-row .nm,.tcb-tiers .nm{width:110px;font-weight:900;font-size:17px;flex:0 0 auto}.tcb-row .ms{display:flex;gap:6px;flex:1}
+.tcb-tiers{display:flex;gap:6px;font-size:12px;font-weight:900;color:#B07A3C;padding:0 6px}.tcb-tiers>div:not(.nm){flex:1;text-align:center}
+.tcb-m{flex:1;min-width:0}.tcb-m em{font-style:normal;font-weight:900;font-size:13px;color:#5A4A3C;line-height:1.2;text-align:center}.tcb-bar{display:block;width:70%;height:7px;border-radius:9px;background:#EDE4DA;overflow:hidden;margin:2px auto}.tcb-bar b{display:block;height:100%;background:#FF9F6B;border-radius:9px}
 .tcb-m{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:#8A7F99;cursor:pointer;background:none;border:none;padding:0}.tcb-m .medal.locked{opacity:.75}
 .tcb-cert{width:min(760px,92vw);aspect-ratio:1.414;background:#FFFDF5;border:14px solid #F2D7A6;outline:3px solid #D9AE63;outline-offset:-24px;border-radius:10px;padding:5% 7%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6%;font-family:Georgia,"Songti SC",serif;color:#4A3424;position:relative}
 .tcb-cert .t1{font-size:clamp(22px,4.4vw,40px);font-weight:900;letter-spacing:.06em;color:#9A5B2B}.tcb-cert .nm{font-size:clamp(26px,5.4vw,52px);font-weight:900;border-bottom:2px solid #D9AE63;padding:0 30px 4px;font-family:"Comic Sans MS","Chalkboard SE","Kaiti SC",cursive}
@@ -480,26 +506,33 @@ function badgeCss(){ if(document.getElementById('tc-badge-css')) return; const s
 .tcb-cert .sig{display:flex;align-items:center;gap:8px}.tcb-cert .sig img{height:clamp(50px,9vw,86px)}
 @media print{ body>*:not(.tcb-print){display:none!important} .tcb-print{position:static!important;background:none!important;padding:0!important} .tcb-print .tcb-btns,.tcb-print .tcb-x{display:none!important} .tcb-print .tcb-card{box-shadow:none;background:none;max-height:none} }`; document.head.appendChild(s); }
 function certHTML(id){ const b=badgeInfo(id), rec=badgesOf()[id]||{d:today()}; const nm=esc(T.childName||'');
-  return `<div class="tcb-cert"><div class="t1">${L('毕 业 证 书','CERTIFICATE')}</div><div style="font-size:clamp(13px,1.9vw,18px)">${L('兹证明','This certifies that')}</div><div class="nm">${nm||'&nbsp;'}</div>
-   <div class="tx">${L(`完成了动物小镇「${b.G.zh}」<b>Year ${b.y}</b> 的全部关卡，<br>表现出色，特发此证！`,`has completed every level of <b>${b.G.en}</b> at <b>Year ${b.y}</b><br>in My Little Town. Well done!`)}</div>
+  return `<div class="tcb-cert"><div class="t1">${L('晋 级 证 书','CERTIFICATE')}</div><div style="font-size:clamp(13px,1.9vw,18px)">${L('兹证明','This certifies that')}</div><div class="nm">${nm||'&nbsp;'}</div>
+   <div class="tx">${L(`通过了猫店长面包店「${b.G.zh}」第 ${b.t} 级考核，<br>荣获称号 <b>「${b.zh}」</b>，特发此证！`,`passed level ${b.t} of <b>${b.G.en}</b> at Chef Cat's Bakery<br>and earned the title <b>${esc(b.en)}</b>. Well done!`)}</div>
+   <div style="font-size:clamp(11px,1.5vw,14px);color:#9A8470">${L(`${b.T.zh} · 内容约相当于新西兰 Year ${b.nz}`,`${b.T.en} · content at about NZ Year ${b.nz}`)}</div>
    <div class="ft"><div>${L('日期','Date')}：${rec.d}</div>${medalSVG(id,true,70)}<div class="sig"><img src="${ROOT}/assets/teachers/mayor.webp" alt=""><div>${L('大象镇长','Mayor Elephant')}<br><span style="font-family:'Comic Sans MS',cursive;font-size:1.3em">M. Elephant</span></div></div></div></div>`; }
 function showCert(id){ badgeCss(); const o=document.createElement('div'); o.className='tcb-ov tcb-print'; o.innerHTML=`<div class="tcb-card" style="padding:18px"><button class="tcb-x">×</button>${certHTML(id)}<div class="tcb-btns"><button class="pr">${L('打印','Print')}</button><button class="go ok">${L('好的','OK')}</button></div></div>`;
   document.body.appendChild(o); const close=()=>o.remove(); o.querySelector('.tcb-x').onclick=close; o.querySelector('.ok').onclick=close; o.querySelector('.pr').onclick=()=>window.print(); }
+const PLACE_NAME={bakery:['面包店','the Bakery']};
 // award a badge once; returns a promise that resolves when the child closes the celebration
 function awardBadge(id,why){ return new Promise(res=>{ const b=badgeInfo(id); if(!b||hasBadge(id)) return res(false);
-  T.badges=T.badges||{}; T.badges[id]={d:today()}; const bonus=BADGE_BONUS[b.y]||200; earn(bonus,'徽章：'+b.G.zh+' Year '+b.y); save();
+  T.badges=T.badges||{}; T.badges[id]={d:today()}; const bonus=BADGE_BONUS[b.t]||200; earn(bonus,'徽章：'+b.G.zh+' · '+b.zh); save();
+  const pl=PLACE_NAME[b.G.place]||['小镇','town'];
   badgeCss(); const o=document.createElement('div'); o.className='tcb-ov';
-  o.innerHTML=`<div class="tcb-card tcb-pop" style="width:min(560px,92vw)"><div style="font-size:18px;font-weight:900;color:#B07A3C">${b.y===6?L('小学毕业啦！','Primary school graduate!'):L('毕业啦！','You graduated!')}</div>${medalSVG(id,true,150)}
-    <h2>${esc(L(b.G.zh,b.G.en))} · Year ${b.y}</h2><div style="font-size:18px;line-height:1.6">${why||''}<br>${L(`奖励 <b>${fmt(bonus)}</b>，徽章已经挂到<b>小屋的墙上</b>啦！`,`Bonus <b>${fmt(bonus)}</b>. Your badge is now on the <b>wall in your room</b>!`)}</div>
-    <div class="tcb-btns"><button class="cert">${L('看毕业证','See certificate')}</button><button class="go ok">${L('太棒了！','Yay!')}</button></div></div>`;
+  o.innerHTML=`<div class="tcb-card tcb-pop" style="width:min(560px,92vw)"><div style="font-size:18px;font-weight:900;color:#B07A3C">${L(`晋级啦！你现在是${b.T.zh}`,`Level up! You are now a ${b.T.en}`)}</div>${medalSVG(id,true,150)}
+    <h2>${esc(L(b.zh,b.en))}</h2><div style="font-size:18px;line-height:1.6">${b.cheer}${why?'<br>'+why:''}<br>${L(`奖励 <b>${fmt(bonus)}</b>，徽章已经放上${pl[0]}的<b>徽章架</b>啦！`,`Bonus <b>${fmt(bonus)}</b>. Your badge is on the <b>badge shelf</b> in ${pl[1]}!`)}</div>
+    <div class="tcb-btns"><button class="cert">${L('看证书','See certificate')}</button><button class="go ok">${L('太棒了！','Yay!')}</button></div></div>`;
   document.body.appendChild(o);
-  speakZh(L(`毕业啦！你拿到了${b.G.zh} Year ${b.y} 的徽章！`,`You graduated! You earned the ${b.G.en} Year ${b.y} badge!`));
+  speakZh(L(`晋级啦！你拿到了「${b.zh}」徽章！${b.G.names[b.t][2]}`,`Level up! You earned the ${b.en} badge! ${b.G.names[b.t][3]}`));
   o.querySelector('.cert').onclick=()=>showCert(id); o.querySelector('.ok').onclick=()=>{ o.remove(); res(true); }; }); }
-function openBadgeWall(){ badgeCss(); const B=badgesOf(); const n=Object.keys(B).length; const o=document.createElement('div'); o.className='tcb-ov';
-  o.innerHTML=`<div class="tcb-card" style="width:min(900px,96vw)"><button class="tcb-x">×</button><h2>${L('我的徽章墙','My Badge Wall')}</h2>
-   <div style="color:#8A7F99;margin-bottom:10px">${n?L(`已经得到 ${n} 枚徽章。点一枚看毕业证。`,`${n} badge${n>1?'s':''} so far. Tap one to see its certificate.`):L('还没有徽章。把一个游戏的最高关连续答对 5 次，就能毕业拿到徽章！','No badges yet. Get 5 in a row on the top level of a game to graduate and earn one!')}</div>
-   ${BADGE_GAMES.map(G=>`<div class="tcb-row"><div class="nm">${esc(L(G.zh,G.en))}</div><div class="ms">${BADGE_YEARS.map(y=>{ const id=badgeId(G.g,y), e=!!B[id]; return `<button class="tcb-m" data-b="${id}" ${e?'':'disabled'}>${medalSVG(id,e,64)}<span>${e?B[id].d:((G.open||[3]).includes(y)?L('还没毕业','Not yet'):L('即将开放','Coming soon'))}</span></button>`; }).join('')}</div></div>`).join('')}
-   <div style="color:#8A7F99;font-size:14px;margin-top:10px">${L('更多游戏的徽章（书院、图书馆、杂货店、健身房、日记）即将加入。','Badges for more games are coming soon.')}</div></div>`;
+// place: only that building's games (e.g. 'bakery'); prog: {id: 0..1} progress for badges not yet earned
+function openBadgeWall(place,prog){ badgeCss(); const B=badgesOf(); const games=BADGE_GAMES.filter(G=>!place||G.place===place); const n=games.reduce((a,G)=>a+BADGE_YEARS.filter(t=>B[badgeId(G.g,t)]).length,0);
+  const pl=place&&PLACE_NAME[place]; const o=document.createElement('div'); o.className='tcb-ov';
+  o.innerHTML=`<div class="tcb-card" style="width:min(940px,96vw)"><button class="tcb-x">×</button><h2>${pl?L(pl[0]+'徽章架','Badge Shelf · '+pl[1].replace(/^the /,'')):L('我的徽章','My Badges')}</h2>
+   <div style="color:#8A7F99;margin-bottom:6px">${n?L(`已经得到 ${n} 枚徽章。点一枚看证书。`,`${n} badge${n>1?'s':''} so far. Tap one to see its certificate.`):L('还没有徽章。每学会一项本领，就能晋级拿徽章！','No badges yet. Master a skill to level up and earn one!')}</div>
+   <div class="tcb-tiers"><div class="nm"></div>${BADGE_YEARS.map(t=>`<div>${esc(L(BADGE_TIERS[t].zh,BADGE_TIERS[t].en))}</div>`).join('')}</div>
+   ${games.map(G=>`<div class="tcb-row"><div class="nm">${esc(L(G.zh,G.en))}</div><div class="ms">${BADGE_YEARS.map(t=>{ const id=badgeId(G.g,t), e=!!B[id], nm=G.names[t], p=prog&&prog[id];
+     const sub= e?B[id].d : !(G.open||[]).includes(t)? L('即将开放','Coming soon') : p!=null? `<i class="tcb-bar"><b style="width:${Math.round(p*100)}%"></b></i>${Math.round(p*100)}%` : L('还没拿到','Not yet');
+     return `<button class="tcb-m" data-b="${id}" ${e?'':'disabled'}>${medalSVG(id,e,60)}<em>${esc(L(nm[0],nm[1]))}</em><span>${sub}</span></button>`; }).join('')}</div></div>`).join('')}</div>`;
   document.body.appendChild(o); o.querySelector('.tcb-x').onclick=()=>o.remove(); o.onclick=e=>{ if(e.target===o) o.remove(); const m=e.target.closest('[data-b]'); if(m&&!m.disabled) showCert(m.dataset.b); }; }
 /* ---------- background music: one looping track per place (assets/music/<name>.mp3) ---------- */
 let BG=null, BGname=null, duckN=0, bgWant=null;
@@ -640,6 +673,6 @@ async function backupImport(file){
   try{ for(const [k,v] of Object.entries(data.ls||{})) localStorage.setItem(k,v); }catch(e){}
   return data;
 }
-window.TownCore = { plang, PL, plangSwitch, BADGE_GAMES, BADGE_YEARS, badgeId, hasBadge, medalSVG, awardBadge, openBadgeWall, showCert, GUIDES, TOUR, TEACHERS, tourActive, tourMark, teacherImg, teacherName, guide, guideShow, offlineStatus, offlineDownload, ONLINE_SITE, backupExport, backupImport, diaryOpen, icon, ico, bgm, setMusic, musicOn, musicVol, setArea, addStamp, stampsToward, hatchShow, ready, get state(){ return T; }, save, saveNow, today, fmt, earn, spend, GAMES, GOALS, tasksToday, allDone, taskDone, eggsAvailable, STAMPS_PER_EGG,
+window.TownCore = { plang, PL, plangSwitch, BADGE_GAMES, BADGE_YEARS, BADGE_TIERS, badgeId, badgeInfo, badgeName, hasBadge, medalSVG, awardBadge, openBadgeWall, showCert, GUIDES, TOUR, TEACHERS, tourActive, tourMark, teacherImg, teacherName, guide, guideShow, offlineStatus, offlineDownload, ONLINE_SITE, backupExport, backupImport, diaryOpen, icon, ico, bgm, setMusic, musicOn, musicVol, setArea, addStamp, stampsToward, hatchShow, ready, get state(){ return T; }, save, saveNow, today, fmt, earn, spend, GAMES, GOALS, tasksToday, allDone, taskDone, eggsAvailable, STAMPS_PER_EGG,
   startTimer, usedSec, limitSec, remainingSec, overtime, guard, afterReward, showNight, showBanner, askPin, parentPass, lang, setLang, L, trText, speak, speakZh, speakEn, stopSpeech, voiceKey, animalStyle, ROOT };
 })();
