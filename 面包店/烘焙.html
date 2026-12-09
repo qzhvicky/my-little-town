@@ -123,6 +123,11 @@ h1{font-size:40px;margin:0;font-weight:900}
 .tbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .topts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ptintro{position:fixed;inset:0;z-index:50;background:rgba(60,40,30,.45);display:flex;align-items:center;justify-content:center;padding:14px}.ptcard{background:#FFF8EE;border-radius:28px;padding:20px 28px;max-width:min(860px,96vw);max-height:94vh;overflow:auto;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center;box-shadow:0 20px 50px rgba(0,0,0,.3)}.ptcard h2{margin:0;font-size:28px}.ptcard .clock{width:min(230px,26vw);height:min(230px,26vw)}
+.copts{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:440px}.copt{background:#FFF;border-radius:18px;min-height:72px;min-width:130px;padding:10px 14px;font-size:24px;font-weight:900;color:#5A3A30;box-shadow:0 4px 0 #EBCFC2;line-height:1.25}.copt small{font-size:15px;color:var(--soft)}
+.copt.right{box-shadow:0 0 0 4px var(--mint),0 4px 0 var(--mint-d)}.copt.wrong{animation:shake .4s;opacity:.5}
+.mx{display:inline-flex;align-items:center;gap:2px}.mx b{font-size:1.15em}
+.setg{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:420px}.setg .grp{display:flex;flex-wrap:wrap;gap:2px;padding:6px 8px;border-radius:14px;background:#FFF;box-shadow:0 0 0 2px #EBCFC2;font-size:26px;max-width:200px}.setg .grp.hl{background:#FFE3EC;box-shadow:0 0 0 3px #E9718F}
+.ttab{border-collapse:collapse;font-size:19px;background:#FFF;border-radius:12px;overflow:hidden}.ttab th,.ttab td{padding:7px 12px;border:1px solid #EAD8CB;text-align:center}.ttab th{background:#FFF1E6;font-weight:900}.ttab td{font-family:'SF Mono',ui-monospace,monospace;font-weight:800}
 .topt{background:#FFF;border-radius:18px;padding:12px 16px;box-shadow:0 4px 0 #EBCFC2;display:flex;flex-direction:column;align-items:center;gap:6px}
 .topt .digital{font-size:30px}.topt small{font-size:16px;font-weight:900;color:var(--soft)}
 .topt.right,.fopt.right,.cakebtn.right{box-shadow:0 0 0 4px var(--mint),0 4px 0 var(--mint-d)}
@@ -343,10 +348,11 @@ async function boxOrder(k,c){ const [groups,per]=k.split('x').map(Number); const
    Each order is one of: set the clock (drag hands) / read the clock (choose)
    ===================================================================== */
 const TIME_LV=[null,{name:'整点',en:"O'clock",step:60},{name:'半点',en:'Half past',step:30},{name:'一刻钟',en:'Quarter hours',step:15},{name:'五分钟',en:'Five minutes',step:5},{name:'烤多久',en:'How long',step:5},
-  {name:'过几分/差几分',en:'Past and to',step:5},{name:'精确到 1 分钟',en:'To the minute',step:1}];
+  {name:'过几分/差几分',en:'Past and to',step:5},{name:'精确到 1 分钟',en:'To the minute',step:1},
+  {name:'上午下午·跨整点',en:'a.m./p.m. & across the hour',step:5},{name:'跨中午·时间换算',en:'Across midday & converting',step:5},{name:'24 小时制',en:'24-hour time',step:5},{name:'看时刻表',en:'Timetables',step:5}];
 /* badge tiers: time levels 1–5 = tier 1; levels 6–7 = tier 2 (past/to, to the nearest minute: NZ Year 4 + Australian Year 3) */
-const TIER_TOP={time:{1:5,2:7},frac:{1:5}}, MAXLV={time:7,frac:5};
-const TIER_START={time:{1:1,2:6},frac:{1:1}};
+const TIER_TOP={time:{1:5,2:7,3:9,4:11},frac:{1:5,2:7,3:9,4:11}}, MAXLV={time:11,frac:11};
+const TIER_START={time:{1:1,2:6,3:8,4:10},frac:{1:1,2:6,3:8,4:10}};
 const fmtT=m=>{ m=((m%720)+720)%720; const h=Math.floor(m/60)||12, mm=m%60; return `${h}:${String(mm).padStart(2,'0')}`; };
 function cnN(n){ const d='零一二三四五六七八九'; if(n<10) return d[n]; if(n<20) return '十'+(n%10?d[n%10]:''); return d[Math.floor(n/10)]+'十'+(n%10?d[n%10]:''); }
 function zhT(m){ m=((m%720)+720)%720; const h=Math.floor(m/60)||12, mm=m%60; const HH=(h===2?'两':cnN(h))+'点';
@@ -381,6 +387,7 @@ function explainTime(T){ return new Promise(res=>{ shadeMinutes($('#ck'),T);
   $('#ansArea').innerHTML=`<button class="big mint" id="gotIt">${L('我看懂了 →','Got it →')}</button>`;
   say(timeWhy(T).replace(/<[^>]+>/g,'')); $('#gotIt').onclick=()=>res(); }); }
 async function ovenOrder(c,LV){ const lv=LV||B.time.lv; let kind,T0,bake;
+  if(lv>=8){ const r=Math.random(); if(r<0.8) return timeAdv(c,lv); if(lv>8&&r<0.92) return timeAdv(c,lv-1); return Math.random()<.5?minuteOrder(c):pastToOrder(c); }
   if(lv===6 && Math.random()<0.85) return pastToOrder(c);
   if(lv>=7){ const r=Math.random(); if(r<0.75) return minuteOrder(c); if(r<0.9) return pastToOrder(c); }
   for(let g=0;g<60;g++){ kind= lv>=5 && Math.random()<0.6 ? 'elapsed' : pick(['set','read']); T0=randTime(lv); bake=pick([10,15,20,25,30,40,45,60]);
@@ -494,12 +501,187 @@ async function minuteOrder(c){ let kind,T0; for(let g=0;g<60;g++){ kind=pick(['r
     else { wrong++; b.classList.add('wrong'); $('#hintArea').innerHTML=`<div class="hint">${hint()}</div>`; if(wrong>=2){ $$('.topt').forEach(x=>x.disabled=true); $$('.topt').find(x=>+x.dataset.t===T0).classList.add('right'); await explainTime(T0); res(done(false)); } else say(L('数一数小格子','Count the little marks')); } })); }
 
 /* =====================================================================
+   Advanced levels (badge tiers 2–4). Content follows NZ Years 4–6, topped up
+   with the Australian Curriculum v9 where it asks more at the same age.
+   ===================================================================== */
+FR_EN[5]=['fifth','fifths']; FR_EN[10]=['tenth','tenths']; FR_EN[12]=['twelfth','twelfths']; FR_EN[100]=['hundredth','hundredths'];
+const zhN=n=> n===100?'一百':cnN(n);
+const zhFr=(n,d)=> d===2&&n===1?'二分之一':`${zhN(d)}分之${zhN(n)}`;
+const zhMx=(w,n,d)=> !n?zhN(w):(w?`${zhN(w)}又${zhFr(n,d)}`:zhFr(n,d));
+const enMx=(w,n,d)=> !n?(EN_N[w]||String(w)):(w?`${EN_N[w]||w} and ${enF(n,d)}`:enF(n,d));
+const mxHTML=(w,n,d)=> `<span class="mx">${w||!n?`<b>${w}</b>`:''}${n?fracHTML(n,d):''}</span>`;
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const money=v=>'$'+(Math.round(v*100)%100?v.toFixed(2):String(Math.round(v)));
+const fmt24=m=>{ m=((m%1440)+1440)%1440; return `${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`; };
+const fmtAP=m=>{ m=((m%1440)+1440)%1440; const h=Math.floor(m/60), mm=m%60; return `${h%12||12}:${String(mm).padStart(2,'0')} ${h<12?'a.m.':'p.m.'}`; };
+const durTxt=min=>{ const h=Math.floor(min/60), m=min%60; return L(`${h?h+' 小时':''}${h&&m?' ':''}${m||!h?m+' 分钟':''}`,`${h?h+' h':''}${h&&m?' ':''}${m||!h?m+' min':''}`); };
+
+// a generic "pick the right answer" order: opts=[{v,h}] (v = value, h = html on the button)
+async function choiceOrder(c,{k,step,ask,speech,eq,work='',clock=null,opts,ans,miss,why,onReveal,okSay}){ const t0=Date.now(); let wrong=0;
+  $('#stepName').textContent=step; ask=String(ask).replace(/m\.<\/b>\./g,'m.</b>'); splitLayout(c,ask,speech,eq);
+  if(clock!=null){ work=clockSVG('ck')+`<div style="font-size:44px;margin-top:-6px">${clock%1440>=6*60&&clock%1440<18*60?'☀️':'🌙'}</div>`+work; }
+  else if(!work) work= /^t/.test(k)? `<div style="font-size:110px">⏳</div>` : cakeSVG('ck0',1,{size:220});
+  $('#work').innerHTML=work; if(clock!=null) setClock($('#ck'),clock);
+  $('#ansArea').innerHTML=`<div class="copts">${opts.map(o=>`<button class="copt" data-v="${o.v}">${o.h}</button>`).join('')}</div>`; window.__ans=String(ans);
+  return await new Promise(res=>$$('.copt').forEach(b=>b.onclick=async()=>{ if(b.dataset.v===String(ans)){ b.classList.add('right'); onReveal&&onReveal(); say(okSay||L('对啦！','Correct!')); burst(innerWidth*.7,innerHeight/2,['cupcake','sparkle','heart']); await sleep(1500); res({k,ok:wrong===0,ms:Date.now()-t0}); }
+    else { wrong++; b.classList.add('wrong'); if(wrong<2){ say(miss||L('再想一想哦','Think again')); if(miss) $('#hintArea').innerHTML=`<div class="hint">${miss}</div>`; return; }
+      $$('.copt').forEach(x=>x.disabled=true); $$('.copt').find(x=>x.dataset.v===String(ans)).classList.add('right'); onReveal&&onReveal();
+      $('#hintArea').innerHTML=`<div class="hint" style="font-size:19px;line-height:1.6">${why}</div>`; say(String(why).replace(/<[^>]+>/g,' '));
+      $('#ansArea').insertAdjacentHTML('beforeend',`<button class="big mint" id="gotIt">${L('我看懂了 →','Got it →')}</button>`); $('#gotIt').onclick=()=>res({k,ok:false,ms:Date.now()-t0}); } })); }
+// unique options helper: first is the answer
+function optsFrom(list){ const seen=new Set(), sh=new Set(); return shuffle(list.filter(o=>{ const h=String(o.h).replace(/\s+/g,''); if(seen.has(String(o.v))||sh.has(h)) return false; seen.add(String(o.v)); sh.add(h); return true; }).slice(0,4)); }
+
+/* ---------- pictures ---------- */
+function barSVG(n,d,{w=300,h=46,col='#F59AB5',label=''}={}){ const sw=w/d; return `<svg viewBox="-2 -2 ${w+4} ${h+4}" width="${w}" height="${h}" class="fbar">${Array.from({length:d},(_,i)=>`<rect x="${i*sw}" y="0" width="${sw}" height="${h}" rx="4" fill="${i<n?col:'#FFF7EF'}" stroke="#C98A5B" stroke-width="2"/>`).join('')}</svg>${label?`<div class="hint">${label}</div>`:''}`; }
+function gridSVG(n,{size=220}={}){ const s=size/10; return `<svg viewBox="-2 -2 ${size+4} ${size+4}" width="${size}" height="${size}">${Array.from({length:100},(_,i)=>`<rect x="${(i%10)*s}" y="${Math.floor(i/10)*s}" width="${s}" height="${s}" fill="${i<n?'#7CC8A9':'#FFF'}" stroke="#C9B8A8" stroke-width="1"/>`).join('')}</svg>`; }
+function setHTML(total,groups,hl=0,ti=3){ const per=total/groups; return `<div class="setg">${Array.from({length:groups},(_,g)=>`<div class="grp ${g<hl?'hl':''}">${Array.from({length:per},()=>tt(ti)).join('')}</div>`).join('')}</div>`; }
+function lineSVG(max,d,pos,{w=440}={}){ const u=(w-40)/max; let t=''; for(let i=0;i<=max*d;i++){ const x=20+i*u/d, big=i%d===0; t+=`<line x1="${x}" y1="${big?24:32}" x2="${x}" y2="${big?60:52}" stroke="#8A5A40" stroke-width="${big?3:2}"/>`; if(big) t+=`<text x="${x}" y="84" text-anchor="middle" font-size="22" font-weight="900" fill="#5A3A30">${i/d}</text>`; }
+  const px=20+pos*u/d; return `<svg viewBox="0 0 ${w} 96" width="${w}" height="96"><line x1="20" y1="42" x2="${w-20}" y2="42" stroke="#8A5A40" stroke-width="3"/>${t}<path d="M${px} 30 l-10 -18 h20z" fill="#E9718F"/><circle cx="${px}" cy="42" r="8" fill="#E9718F"/></svg>`; }
+function wholeCakes(w,n,d){ return `<div class="cakes2" style="gap:8px">${Array.from({length:w},(_,i)=>cakeSVG('w'+i,1,{size:120})).join('')}${n?cakeSVG('wp',d,{size:120,taken:Array.from({length:d-n},(_,i)=>n+i)}):''}</div>`; }
+
+/* ---------- fractions L6–L11 ---------- */
+async function fracAdv(c,lv){ CAKE=CAKES[(cakeIx++)%CAKES.length]; let kind;
+  const K={6:['equiv','equiv','setof','setof'],7:['mixcake','line','improper'],8:['tenths','hundredths','tenths','dcompare'],9:['add','sub','add','mxcompare'],10:['rel','rel','ofamt'],11:['pct','pctof','discount']}[lv];
+  let sig; for(let g=0;g<40;g++){ kind=pick(K); sig=kind+Math.random(); break; }
+  const k='f'+lv;
+  if(kind==='equiv'){ const [n,d]=pick([[1,2],[1,3],[2,3],[1,4],[3,4],[1,5],[2,5]]); const m=pick([2,3,4].filter(x=>d*x<=12)); const D=d*m, N=n*m;
+    return choiceOrder(c,{k,step:L('一样多','Equivalent'),ask:L(`上面的蛋糕条拿走了 ${fracHTML(n,d)}。下面的切成了 ${D} 块，要拿<b>几块</b>才一样多？`,`The top cake bar shows ${fracHTML(n,d)}. The bottom one is cut into ${D}. How many pieces make the <b>same amount</b>?`),
+      speech:L(`${zhFr(n,d)}等于${zhN(D)}分之几？`,`${enF(n,d)} is how many ${FR_EN[D]?FR_EN[D][1]:D+'ths'}?`),eq:`${fracHTML(n,d)} = ${fracHTML('?',D)}`,
+      work:`<div id="bars">${barSVG(n,d)}<div style="height:10px"></div>${barSVG(0,D,{col:'#8FD3F0'})}</div>`,
+      opts:optsFrom([{v:N,h:fracHTML(N,D)},{v:n,h:fracHTML(n,D)},{v:N+1,h:fracHTML(N+1,D)},{v:Math.max(1,N-1),h:fracHTML(Math.max(1,N-1),D)},{v:D-N,h:fracHTML(D-N,D)}]),ans:N,
+      miss:L('看下面的条：涂到和上面一样长，要几块？','Look at the bottom bar: how many pieces reach the same length as the top?'),
+      why:L(`每 1 块大的 = ${m} 块小的，所以 ${n} 块大的 = ${N} 块小的：${fracHTML(n,d)} = ${fracHTML(N,D)}`,`Each big piece = ${m} small pieces, so ${n} big = ${N} small: ${fracHTML(n,d)} = ${fracHTML(N,D)}`),
+      onReveal:()=>{ $('#bars').innerHTML=barSVG(n,d)+'<div style="height:10px"></div>'+barSVG(N,D,{col:'#8FD3F0'}); }}); }
+  if(kind==='setof'){ const d=pick([2,3,4,5]), per=pick([2,3,4]), tot=d*per, n=1+Math.floor(Math.random()*(d-1||1)); const ansV=n*per; const ti=pick([0,1,2,3,4]);
+    return choiceOrder(c,{k,step:L('几分之几是几个','Part of a group'),ask:L(`一盘有 <b>${tot}</b> 个点心，我要其中的 ${fracHTML(n,d)}。是<b>几个</b>？`,`A tray has <b>${tot}</b> treats. I'd like ${fracHTML(n,d)} of them. <b>How many</b> is that?`),
+      speech:L(`${tot}个点心的${zhFr(n,d)}是几个？`,`What is ${enF(n,d)} of ${tot} treats?`),eq:`${fracHTML(n,d)} × ${tot} = ?`,work:`<div id="setw">${setHTML(tot,1,0,ti)}</div>`,
+      opts:optsFrom([{v:ansV,h:ansV},{v:per,h:per},{v:tot-ansV,h:tot-ansV},{v:ansV+per,h:ansV+per},{v:d,h:d},{v:ansV+1,h:ansV+1},{v:tot/n|0,h:tot/n|0}].filter(o=>o.v>0)),ans:ansV,
+      miss:L(`先把 ${tot} 个平均分成 ${d} 份`,`First share ${tot} into ${d} equal groups`),
+      why:L(`${tot} 个平均分成 ${d} 份，每份 ${per} 个。要 ${n} 份 = ${ansV} 个。`,`${tot} in ${d} equal groups is ${per} each. ${n} group${n>1?'s':''} = ${ansV}.`),onReveal:()=>{ $('#setw').innerHTML=setHTML(tot,d,n,ti); }}); }
+  if(kind==='mixcake'){ const d=pick([2,3,4,6,8]), w=1+Math.floor(Math.random()*2), n=1+Math.floor(Math.random()*(d-1));
+    return choiceOrder(c,{k,step:L('带分数','Mixed numbers'),ask:L(`柜子里还剩这些${CK().zh}。一共是<b>几个</b>蛋糕？`,`This is what's left of the ${CK().en}s. <b>How many cakes</b> is it altogether?`),speech:L('一共是几个蛋糕？','How many cakes altogether?'),eq:L('整个的 + 不完整的','Whole cakes + part of one'),
+      work:wholeCakes(w,n,d),opts:optsFrom([{v:`${w} ${n}/${d}`,h:mxHTML(w,n,d)},{v:`${w+1} ${n}/${d}`,h:mxHTML(w+1,n,d)},{v:`${w} ${d-n}/${d}`,h:mxHTML(w,d-n,d)},{v:`0 ${n}/${d}`,h:mxHTML(0,n,d)},{v:`${w} ${n}/${d+1}`,h:mxHTML(w,n,d+1)}]),ans:`${w} ${n}/${d}`,
+      miss:L('先数完整的蛋糕，再看剩下那个还有几块','Count the whole cakes first, then the pieces left in the last one'),why:L(`${w} 个完整的，加上 ${fracHTML(n,d)} 个：${mxHTML(w,n,d)}，读作「${zhMx(w,n,d)}」。`,`${w} whole cake${w>1?'s':''} and ${fracHTML(n,d)}: ${mxHTML(w,n,d)}, said "${enMx(w,n,d)}".`),okSay:L(zhMx(w,n,d),enMx(w,n,d))}); }
+  if(kind==='line'){ const d=pick([2,3,4,5]), max=pick([2,3]); let p; do{ p=1+Math.floor(Math.random()*(max*d-1)); }while(p%d===0); const w=Math.floor(p/d), n=p%d;
+    return choiceOrder(c,{k,step:L('数轴','Number line'),ask:L(`每一大格是 1，分成了 ${d} 小格。<b>粉色的点</b>在哪个数？`,`Each big step is 1, split into ${d} small steps. What number is the <b>pink dot</b> on?`),speech:L('粉色的点是几？','What number is the pink dot on?'),eq:L(`每小格 = ${fracHTML(1,d)}`,`Each small step = ${fracHTML(1,d)}`),
+      work:lineSVG(max,d,p),opts:optsFrom([{v:p,h:mxHTML(w,n,d)},{v:p+1,h:mxHTML(Math.floor((p+1)/d),(p+1)%d,d)},{v:p-1,h:mxHTML(Math.floor((p-1)/d),(p-1)%d,d)},{v:'x'+n,h:mxHTML(0,n,d)},{v:'y',h:mxHTML(w+1,n,d)}].filter(o=>o.v!==p+1||(p+1)%d)),ans:p,
+      miss:L('先看它过了哪个整数，再数小格','See which whole number it has passed, then count the small steps'),why:L(`它过了 ${w}，又走了 ${n} 小格（每格 ${fracHTML(1,d)}）：${mxHTML(w,n,d)}`,`It is past ${w}, then ${n} small step${n>1?'s':''} of ${fracHTML(1,d)}: ${mxHTML(w,n,d)}`)}); }
+  if(kind==='improper'){ const d=pick([2,3,4,5,6]), w=1+Math.floor(Math.random()*2), n=1+Math.floor(Math.random()*(d-1)), N=w*d+n;
+    return choiceOrder(c,{k,step:L('假分数','Improper fractions'),ask:L(`我有 ${fracHTML(N,d)} 个蛋糕，也就是几个？`,`I have ${fracHTML(N,d)} cakes. How else can you say it?`),speech:L(`${zhFr(N,d)}个蛋糕，是几又几分之几？`,`${N} ${FR_EN[d]?FR_EN[d][1]:''}: what mixed number is that?`),eq:`${fracHTML(N,d)} = ?`,
+      work:`<div id="bars">${Array.from({length:w+1},(_,i)=>barSVG(0,d,{w:220,h:34})).join('<div style="height:6px"></div>')}</div>`,
+      opts:optsFrom([{v:'a',h:mxHTML(w,n,d)},{v:'b',h:mxHTML(w,d-n,d)},{v:'c',h:mxHTML(w+1,n,d)},{v:'d',h:mxHTML(N,0,d)+fracHTML(1,d)}]),ans:'a',
+      miss:L(`${d} 个 ${fracHTML(1,d)} 凑成 1 个整的`,`${d} pieces of ${fracHTML(1,d)} make 1 whole`),why:L(`${N} 块里，每 ${d} 块是一个整的：${w} 个整的，还剩 ${n} 块 → ${mxHTML(w,n,d)}`,`Out of ${N} pieces, every ${d} make a whole: ${w} whole and ${n} left → ${mxHTML(w,n,d)}`),
+      onReveal:()=>{ $('#bars').innerHTML=Array.from({length:w+1},(_,i)=>barSVG(i<w?d:n,d,{w:220,h:34})).join('<div style="height:6px"></div>'); }}); }
+  if(kind==='tenths'){ const n=1+Math.floor(Math.random()*9); const asFrac=Math.random()<.5;
+    return choiceOrder(c,{k,step:L('小数','Decimals'),ask:asFrac?L(`${fracHTML(n,10)} 写成小数是多少？`,`Write ${fracHTML(n,10)} as a decimal.`):L(`一条巧克力有 10 小块，吃掉了涂色的部分。用<b>小数</b>怎么写？`,`A chocolate bar has 10 squares. The coloured ones are eaten. Write it as a <b>decimal</b>.`),
+      speech:L('用小数怎么写？','How do you write it as a decimal?'),eq:asFrac?`${fracHTML(n,10)} = ?`:L('10 块里的几块？','How many out of 10?'),work:barSVG(n,10,{col:'#A0703F',w:340}),
+      opts:optsFrom([{v:'0.'+n,h:'0.'+n},{v:'0.0'+n,h:'0.0'+n},{v:n+'.0',h:n+'.0'},{v:'0.'+(10-n),h:'0.'+(10-n)},{v:'1.'+n,h:'1.'+n}]),ans:'0.'+n,
+      miss:L('十分之几 = 小数点后第一位','Tenths go in the first place after the decimal point'),why:L(`10 块里的 ${n} 块 = ${fracHTML(n,10)} = 0.${n}（零点${cnN(n)}）`,`${n} out of 10 = ${fracHTML(n,10)} = 0.${n}`)}); }
+  if(kind==='hundredths'){ const n=pick([1,2,3,4,5,6,7,8,9])+10*Math.floor(Math.random()*10); const s=n<10?'0.0'+n:'0.'+n;
+    const alt=[n<10?'0.'+n:'0.0'+(n%10||1),'0.'+String(100-n).padStart(2,'0'),(n/10).toFixed(1)==='0.0'?'1.0':(n/10).toFixed(1),n+'.0'];
+    return choiceOrder(c,{k,step:L('百分之几','Hundredths'),ask:L(`这块饼干模具有 100 小格，涂了 <b>${n}</b> 格。用小数怎么写？`,`This biscuit tray has 100 squares and <b>${n}</b> are filled. Write it as a decimal.`),speech:L(`一百格里涂了${cnN(n)}格，用小数怎么写？`,`${n} out of 100. Write it as a decimal.`),eq:fracHTML(n,100)+' = ?',work:gridSVG(n),
+      opts:optsFrom([{v:s,h:s},...alt.map(a=>({v:a,h:a}))]),ans:s,miss:L('百分之几 = 小数点后两位','Hundredths use two places after the decimal point'),why:L(`${fracHTML(n,100)} = ${s}：小数点后第二位是百分位。`,`${fracHTML(n,100)} = ${s}: the second place after the point is hundredths.`)}); }
+  if(kind==='dcompare'){ let a=pick([0.3,0.5,0.7,0.4,0.6,0.8]), b=+(a-0.1+pick([0.05,0.08,0.02,0.09])).toFixed(2); const big=Math.max(a,b);
+    return choiceOrder(c,{k,step:L('哪个大','Which is bigger?'),ask:L(`${a} 块巧克力和 ${b} 块巧克力，<b>哪个更多</b>？`,`${a} of a chocolate bar or ${b} of a chocolate bar: <b>which is more</b>?`),speech:L(`${a}和${b}，哪个大？`,`${a} or ${b}: which is bigger?`),eq:`${a} ? ${b}`,
+      work:`${gridSVG(Math.round(a*100),{size:150})} ${gridSVG(Math.round(b*100),{size:150})}`,opts:[{v:a,h:a},{v:b,h:b}],ans:big,
+      miss:L('先比较小数点后第一位','Compare the first place after the point first'),why:L(`${a} = ${Math.round(a*100)} 个百分之一，${b} = ${Math.round(b*100)} 个百分之一，所以 ${big} 更大。`,`${a} = ${Math.round(a*100)} hundredths and ${b} = ${Math.round(b*100)} hundredths, so ${big} is bigger.`)}); }
+  if(kind==='add'||kind==='sub'){ const d=pick([4,5,6,8,10]); let a,b,r; if(kind==='add'){ a=1+Math.floor(Math.random()*(d-1)); b=1+Math.floor(Math.random()*(d-1)); r=a+b; } else { const one=Math.random()<.35; a=one?d:2+Math.floor(Math.random()*(d-2)); b=1+Math.floor(Math.random()*(a-1)); r=a-b; }
+    const show=x=>x>d&&x%d?mxHTML(Math.floor(x/d),x%d,d)+` <small>(${fracHTML(x,d)})</small>`:x===d?'1':fracHTML(x,d); const A=a===d?'1':fracHTML(a,d);
+    return choiceOrder(c,{k,step:kind==='add'?L('加起来','Adding'):L('减去','Taking away'),ask:kind==='add'?L(`我要 ${fracHTML(a,d)} 个${CK().zh}，再加 ${fracHTML(b,d)} 个。<b>一共</b>多少？`,`I'd like ${fracHTML(a,d)} of a ${CK().en}, and ${fracHTML(b,d)} more. How much <b>altogether</b>?`):L(`有 ${A} 个${CK().zh}，卖掉 ${fracHTML(b,d)} 个。<b>还剩</b>多少？`,`There is ${A} ${CK().en}. We sell ${fracHTML(b,d)}. How much is <b>left</b>?`),
+      speech:L(kind==='add'?`${zhFr(a,d)}加${zhFr(b,d)}等于多少？`:`${a===d?'一':zhFr(a,d)}减${zhFr(b,d)}等于多少？`,kind==='add'?`${enF(a,d)} plus ${enF(b,d)}?`:`${a===d?'one':enF(a,d)} take away ${enF(b,d)}?`),eq:`${A} ${kind==='add'?'+':'−'} ${fracHTML(b,d)} = ?`,
+      work:`<div id="bars">${barSVG(Math.min(a,d),d,{w:300})}${a>d?barSVG(a-d,d,{w:300}):''}</div>`,
+      opts:optsFrom([{v:'r',h:show(r)},{v:'w1',h:fracHTML(kind==='add'?a+b:a-b,d*2)},{v:'w2',h:show(kind==='add'?r+1:r+1)},{v:'w3',h:show(Math.max(1,r-1))}]),ans:'r',
+      miss:L('分母（一共切几块）不变，只加减分子','The bottom number stays the same; add or take away the top numbers'),why:L(`都是切成 ${d} 块的，${kind==='add'?`${a} 块 + ${b} 块 = ${r} 块`:`${a} 块 − ${b} 块 = ${r} 块`}：答案是 ${show(r)}`,`All pieces are ${FR_EN[d]?FR_EN[d][1]:d+'ths'}: ${a} ${kind==='add'?'+':'−'} ${b} = ${r}, so ${show(r)}`)}); }
+  if(kind==='mxcompare'){ const d=pick([2,4]); const p=pick([[1,1,4,3,2],[1,3,4,7,4],[1,1,2,5,4],[2,1,4,7,2]]); const [w,n,dd,N,D]=p; const v1=w+n/dd, v2=N/D; if(v1===v2) return fracAdv(c,lv);
+    const big=v1>v2?'a':'b';
+    return choiceOrder(c,{k,step:L('哪个多','Which is more?'),ask:L(`${mxHTML(w,n,dd)} 个蛋糕和 ${fracHTML(N,D)} 个蛋糕，<b>哪个多</b>？`,`${mxHTML(w,n,dd)} cakes or ${fracHTML(N,D)} cakes: <b>which is more</b>?`),speech:L('哪个多？','Which is more?'),eq:`${mxHTML(w,n,dd)} ? ${fracHTML(N,D)}`,work:wholeCakes(w,n,dd),
+      opts:[{v:'a',h:mxHTML(w,n,dd)},{v:'b',h:fracHTML(N,D)}],ans:big,miss:L('把假分数变成带分数再比','Turn the improper fraction into a mixed number, then compare'),
+      why:L(`${fracHTML(N,D)} = ${mxHTML(Math.floor(N/D),N%D,D)}，和 ${mxHTML(w,n,dd)} 比一比，${big==='a'?mxHTML(w,n,dd):fracHTML(N,D)} 更多。`,`${fracHTML(N,D)} = ${mxHTML(Math.floor(N/D),N%D,D)}. Compared with ${mxHTML(w,n,dd)}, ${big==='a'?mxHTML(w,n,dd):fracHTML(N,D)} is more.`)}); }
+  if(kind==='rel'){ const [a,da,b,db,op]=pick([[1,2,1,4,'+'],[1,2,3,8,'+'],[1,3,1,6,'+'],[1,4,3,8,'+'],[3,4,1,2,'-'],[1,2,1,8,'-'],[2,3,1,6,'-'],[1,2,1,6,'+'],[5,6,1,3,'-'],[1,5,3,10,'+']]); const D=Math.max(da,db), A=a*D/da, Bn=b*D/db, R=op==='+'?A+Bn:A-Bn; const g=gcd(R,D);
+    const res=R===D?'1':R>D?mxHTML(Math.floor(R/D),R%D,D):fracHTML(R,D);
+    return choiceOrder(c,{k,step:L('通分','Same-size pieces'),ask:L(`${fracHTML(a,da)} ${op==='+'?'+':'−'} ${fracHTML(b,db)} = ?（先把蛋糕切成一样大的块）`,`${fracHTML(a,da)} ${op==='+'?'+':'−'} ${fracHTML(b,db)} = ? (cut both into same-size pieces first)`),speech:L('先变成一样大的块，再算','Make same-size pieces first, then work it out'),eq:`${fracHTML(a,da)} ${op==='+'?'+':'−'} ${fracHTML(b,db)}`,
+      work:`<div>${barSVG(a,da,{w:300})}<div style="height:8px"></div>${barSVG(b,db,{w:300,col:'#8FD3F0'})}</div>`,
+      opts:optsFrom([{v:'r',h:res},{v:'x1',h:fracHTML(op==='+'?a+b:Math.abs(a-b)||1,da+db)},{v:'x2',h:fracHTML(R+1,D)},{v:'x3',h:fracHTML(Math.max(1,R-1),D)}]),ans:'r',
+      miss:L(`把 ${fracHTML(a,da)} 变成 ${D} 分之几`,`Turn ${fracHTML(a,da)} into ${FR_EN[D]?FR_EN[D][1]:D+'ths'}`),why:L(`${fracHTML(a,da)} = ${fracHTML(A,D)}，所以 ${fracHTML(A,D)} ${op==='+'?'+':'−'} ${fracHTML(Bn,D)} = ${res}${g>1&&R!==D?`（也就是 ${fracHTML(R/g,D/g)}）`:''}`,`${fracHTML(a,da)} = ${fracHTML(A,D)}, so ${fracHTML(A,D)} ${op==='+'?'+':'−'} ${fracHTML(Bn,D)} = ${res}${g>1&&R!==D?` (that is ${fracHTML(R/g,D/g)})`:''}`)}); }
+  if(kind==='ofamt'){ const d=pick([2,3,4,5,10]), n=1+Math.floor(Math.random()*(d-1||1)), per=pick([2,3,4,5,6,8]), tot=d*per, v=n*per;
+    return choiceOrder(c,{k,step:L('几分之几是多少','Fraction of an amount'),ask:L(`一个大蛋糕 <b>$${tot}</b>。我只买 ${fracHTML(n,d)} 个，要付多少钱？`,`A big cake costs <b>$${tot}</b>. I buy ${fracHTML(n,d)} of it. How much do I pay?`),speech:L(`${tot}元的${zhFr(n,d)}是多少？`,`What is ${enF(n,d)} of ${tot} dollars?`),eq:`${fracHTML(n,d)} × $${tot}`,
+      opts:optsFrom([{v:v,h:'$'+v},{v:per,h:'$'+per},{v:tot-v,h:'$'+(tot-v)},{v:v+per,h:'$'+(v+per)},{v:tot*n,h:'$'+tot*n}].filter(o=>o.v>0)),ans:v,miss:L(`先算 ${fracHTML(1,d)} 是多少：$${tot} ÷ ${d}`,`First find ${fracHTML(1,d)}: $${tot} ÷ ${d}`),why:L(`$${tot} ÷ ${d} = $${per}，${n} 份就是 $${per} × ${n} = $${v}`,`$${tot} ÷ ${d} = $${per}, and ${n} part${n>1?'s':''} = $${per} × ${n} = $${v}`)}); }
+  if(kind==='pct'){ const [p,n,d]=pick([[50,1,2],[25,1,4],[75,3,4],[10,1,10],[20,1,5],[100,1,1],[30,3,10]]);
+    return choiceOrder(c,{k,step:L('百分比','Percent'),ask:L(`100% 是一整个蛋糕。<b>${p}%</b> 是几分之几？`,`100% is a whole cake. What fraction is <b>${p}%</b>?`),speech:L(`百分之${cnN(p)}是几分之几？`,`What fraction is ${p} percent?`),eq:`${p}% = ?`,work:gridSVG(p),
+      opts:optsFrom([{v:'r',h:d===1?'1':fracHTML(n,d)},{v:'a',h:fracHTML(1,p===10?100:p/5|0||3)},{v:'b',h:fracHTML(Math.max(1,10-n*1),10)},{v:'c',h:fracHTML(p===50?1:1,p===50?4:2)},{v:'e',h:fracHTML(1,3)}]),ans:'r',
+      miss:L('% 就是「每 100 份里的几份」','% means "out of 100"'),why:L(`${p}% = ${fracHTML(p,100)} = ${d===1?'1':fracHTML(n,d)}`,`${p}% = ${fracHTML(p,100)} = ${d===1?'1':fracHTML(n,d)}`)}); }
+  if(kind==='pctof'){ const p=pick([10,25,50,20,75]), tot=pick({10:[20,30,40,50,60,80],25:[8,12,20,40],50:[6,10,14,18,30],20:[10,20,25,40],75:[4,8,12,20]}[p]), v=tot*p/100;
+    return choiceOrder(c,{k,step:L('百分之几是多少','Percent of an amount'),ask:L(`今天做了 <b>${tot}</b> 个面包，<b>${p}%</b> 已经卖掉了。卖掉了几个？`,`We baked <b>${tot}</b> loaves. <b>${p}%</b> are sold. How many is that?`),speech:L(`${tot}的百分之${cnN(p)}是多少？`,`What is ${p} percent of ${tot}?`),eq:`${p}% × ${tot}`,
+      opts:optsFrom([{v:v,h:v},{v:tot-v,h:tot-v},{v:p,h:p},{v:v*2,h:v*2},{v:Math.max(1,v/2),h:Math.max(1,v/2)}].filter(o=>Number.isInteger(+o.v)&&o.v>0)),ans:v,
+      miss:L({10:'10% = 十分之一',25:'25% = 四分之一',50:'50% = 一半',20:'20% = 五分之一',75:'75% = 四分之三'}[p],{10:'10% = one tenth',25:'25% = one quarter',50:'50% = one half',20:'20% = one fifth',75:'75% = three quarters'}[p]),
+      why:L(`${p}% 就是 ${fracHTML(p/gcd(p,100),100/gcd(p,100))}，${tot} 的 ${fracHTML(p/gcd(p,100),100/gcd(p,100))} 是 ${v}`,`${p}% is ${fracHTML(p/gcd(p,100),100/gcd(p,100))}, and ${fracHTML(p/gcd(p,100),100/gcd(p,100))} of ${tot} is ${v}`)}); }
+  // discount
+  const p=pick([10,20,25,50]), price=pick({10:[10,20,30,40,50],20:[10,15,20,30,40],25:[8,12,16,20,40],50:[6,10,14,18,24]}[p]), off=price*p/100, now=price-off;
+  return choiceOrder(c,{k,step:L('打折','Sale!'),ask:L(`生日蛋糕原价 <b>$${price}</b>，今天打折 <b>${p}% off</b>（便宜 ${p}%）。现在要付多少？`,`A birthday cake is usually <b>$${price}</b>. Today it's <b>${p}% off</b>. How much is it now?`),speech:L(`${price}元的蛋糕便宜百分之${cnN(p)}，现在多少钱？`,`${price} dollars, ${p} percent off. How much now?`),eq:`$${price} − ${p}%`,
+    opts:optsFrom([{v:now,h:money(now)},{v:off,h:money(off)},{v:price-p,h:money(price-p)},{v:now-off>0?now-off:price+off,h:money(now-off>0?now-off:price+off)}].filter(o=>o.v>0)),ans:now,
+    miss:L(`先算便宜了多少：$${price} 的 ${p}%`,`First work out the saving: ${p}% of $${price}`),why:L(`$${price} 的 ${p}% 是 ${money(off)}，便宜 ${money(off)}，现在 $${price} − ${money(off)} = ${money(now)}`,`${p}% of $${price} is ${money(off)}. $${price} − ${money(off)} = ${money(now)}`)}); }
+
+/* ---------- time L8–L11 ---------- */
+const DAY_ACTS=[['烤第一炉面包','bake the first loaves',6*60+30],['吃早饭','have breakfast',7*60+15],['上午茶时间','have morning tea',10*60+30],['吃午饭','have lunch',12*60+30],['放学后来买点心','buy an after-school snack',15*60+20],['晚饭后关店门','close the shop after dinner',19*60],['看星星','look at the stars',21*60],['送早报','deliver the morning papers',5*60+45],['下午茶','have afternoon tea',15*60]];
+async function timeAdv(c,lv){ const K={8:['ampm','after','howlong','after'],9:['noon','noonlen','conv','conv'],10:['to24','from24','to24'],11:['tt','tt','ttlen']}[lv]; const kind=pick(K); const k='t'+lv;
+  if(kind==='ampm'){ const [zh,en,m]=pick(DAY_ACTS); const am=m<720;
+    return choiceOrder(c,{k,step:L('上午还是下午','a.m. or p.m.?'),ask:L(`猫店长每天 <b>${fmtT(m)}</b> ${zh}。应该写成哪一个？`,`Every day at <b>${fmtT(m)}</b>, Chef Cat and friends ${en}. Which is right?`),speech:L(`${zh}是上午还是下午？`,`Is that a.m. or p.m.?`),eq:L('a.m. = 半夜 12 点到中午 12 点<br>p.m. = 中午 12 点到半夜 12 点','a.m. = midnight to midday<br>p.m. = midday to midnight'),
+      clock:m,opts:[{v:'am',h:fmtT(m)+' a.m.'},{v:'pm',h:fmtT(m)+' p.m.'}],ans:am?'am':'pm',miss:L('想一想：这件事是在中午以前还是以后？','Think: is it before or after midday?'),
+      why:L(`${zh}是在${am?'中午以前，所以是 a.m.':'中午以后，所以是 p.m.'}`,`It happens ${am?'before midday, so it is a.m.':'after midday, so it is p.m.'}`)}); }
+  if(kind==='after'||kind==='howlong'){ const s=(8+Math.floor(Math.random()*8))*60+pick([30,35,40,45,50,55]), dur=pick([15,20,25,30,35,40,45,50]); const e=s+dur; const [tr]=[pick(['面包','曲奇','水果派','杯子蛋糕'])];
+    if(kind==='after') return choiceOrder(c,{k,clock:s,step:L('几点烤好','When is it ready?'),ask:L(`${tr}在 <b>${fmtAP(s)}</b> 放进烤箱，要烤 <b>${dur} 分钟</b>。几点烤好？`,`The ${tEn(tr)} go in at <b>${fmtAP(s)}</b> and bake for <b>${dur} minutes</b>. When are they ready?`),speech:L(`${fmtAP(s)}放进去，烤${dur}分钟，几点好？`,`In at ${fmtAP(s)}, ${dur} minutes. When are they ready?`),eq:`${fmtAP(s)} + ${dur} ${L('分','min')}`,
+      opts:optsFrom([{v:e,h:fmtAP(e)},{v:e-60,h:fmtAP(e-60)},{v:e+10,h:fmtAP(e+10)},{v:e-10,h:fmtAP(e-10)},{v:s+dur+100-60,h:fmtAP(s+dur+40)}]),ans:e,miss:L(`先数到整点：${fmtAP(s)} 再过 ${60-s%60} 分钟就是 ${fmtAP(s-s%60+60)}`,`Count to the next o'clock first: ${60-s%60} minutes after ${fmtAP(s)} is ${fmtAP(s-s%60+60)}`),
+      why:L(`${fmtAP(s)} → ${fmtAP(s-s%60+60)} 是 ${60-s%60} 分钟，还差 ${dur-(60-s%60)} 分钟 → ${fmtAP(e)}`,`${fmtAP(s)} → ${fmtAP(s-s%60+60)} is ${60-s%60} min, then ${dur-(60-s%60)} more → ${fmtAP(e)}`)});
+    return choiceOrder(c,{k,clock:s,step:L('烤了多久','How long?'),ask:L(`${tr} <b>${fmtAP(s)}</b> 放进烤箱，<b>${fmtAP(e)}</b> 拿出来。烤了多久？`,`The ${tEn(tr)} went in at <b>${fmtAP(s)}</b> and came out at <b>${fmtAP(e)}</b>. How long did they bake?`),speech:L('烤了多久？','How long did they bake?'),eq:`${fmtAP(s)} → ${fmtAP(e)}`,
+      opts:optsFrom([{v:dur,h:durTxt(dur)},{v:dur+40,h:durTxt(dur+40)},{v:Math.abs(e%60-s%60)||5,h:durTxt(Math.abs(e%60-s%60)||5)},{v:dur+10,h:durTxt(dur+10)},{v:dur-5,h:durTxt(dur-5)}]),ans:dur,miss:L('先数到整点，再数过了整点几分钟','Count up to the o\'clock, then the minutes after it'),
+      why:L(`${fmtAP(s)} 到 ${fmtAP(s-s%60+60)} 是 ${60-s%60} 分钟，再到 ${fmtAP(e)} 是 ${e%60} 分钟，一共 ${dur} 分钟`,`${fmtAP(s)} to ${fmtAP(s-s%60+60)} is ${60-s%60} min, then ${e%60} min more: ${dur} min altogether`)}); }
+  if(kind==='noon'||kind==='noonlen'){ const s=(10+Math.floor(Math.random()*2))*60+pick([15,30,40,45,50]), dur=pick([45,60,75,90,100,105,120,135]); const e=s+dur; if(e<=720) return timeAdv(c,lv);
+    if(kind==='noon') return choiceOrder(c,{k,clock:s,step:L('跨过中午','Across midday'),ask:L(`大蛋糕 <b>${fmtAP(s)}</b> 开始烤，要烤 <b>${durTxt(dur)}</b>。几点烤好？`,`The big cake starts baking at <b>${fmtAP(s)}</b> and takes <b>${durTxt(dur)}</b>. When is it ready?`),speech:L('几点烤好？','When is it ready?'),eq:`${fmtAP(s)} + ${durTxt(dur)}`,
+      opts:optsFrom([{v:e,h:fmtAP(e)},{v:e-720,h:fmtAP(e-720)},{v:e+60,h:fmtAP(e+60)},{v:e-30,h:fmtAP(e-30)}]),ans:e,miss:L('过了中午 12 点，a.m. 就变成 p.m. 了','After 12 midday, a.m. becomes p.m.'),why:L(`${fmtAP(s)} 再过 ${durTxt(dur)} 是 ${fmtAP(e)}。过了中午，所以是 p.m.`,`${durTxt(dur)} after ${fmtAP(s)} is ${fmtAP(e)}. It's after midday, so p.m.`)});
+    return choiceOrder(c,{k,clock:s,step:L('一共多久','How long altogether?'),ask:L(`面包店 <b>${fmtAP(s)}</b> 开始做婚礼蛋糕，<b>${fmtAP(e)}</b> 做完。一共多久？`,`The bakery started a wedding cake at <b>${fmtAP(s)}</b> and finished at <b>${fmtAP(e)}</b>. How long did it take?`),speech:L('一共做了多久？','How long did it take?'),eq:`${fmtAP(s)} → ${fmtAP(e)}`,
+      opts:optsFrom([{v:dur,h:durTxt(dur)},{v:dur+60,h:durTxt(dur+60)},{v:Math.max(5,dur-60),h:durTxt(Math.max(5,dur-60))},{v:dur+15,h:durTxt(dur+15)},{v:dur-10,h:durTxt(dur-10)}]),ans:dur,miss:L('先数到中午 12:00，再数中午以后','Count up to 12 midday first, then after midday'),
+      why:L(`${fmtAP(s)} 到 12:00 p.m. 是 ${durTxt(720-s)}，再到 ${fmtAP(e)} 是 ${durTxt(e-720)}，一共 ${durTxt(dur)}`,`${fmtAP(s)} to 12:00 p.m. is ${durTxt(720-s)}, then ${durTxt(e-720)} more: ${durTxt(dur)} altogether`)}); }
+  if(kind==='conv'){ const Q=pick([
+     [L('2 小时 = 几分钟？','2 hours = how many minutes?'),'120',['120','200','60','100'],L('1 小时 = 60 分钟，2 小时 = 120 分钟','1 hour = 60 minutes, so 2 hours = 120 minutes')],
+     [L('90 分钟 = ？','90 minutes = ?'),'a',null,L('60 分钟是 1 小时，还剩 30 分钟：1 小时 30 分','60 minutes is 1 hour, with 30 left: 1 h 30 min')],
+     [L('1 天 = 几小时？','1 day = how many hours?'),'24',['24','12','60','100'],L('一天有 24 小时（白天加晚上）','A day has 24 hours (day and night)')],
+     [L('1 分钟 = 几秒？','1 minute = how many seconds?'),'60',['60','100','10','30'],L('1 分钟 = 60 秒','1 minute = 60 seconds')],
+     [L('3 小时 = 几分钟？','3 hours = how many minutes?'),'180',['180','300','90','160'],L('60 × 3 = 180','60 × 3 = 180')],
+     [L('1 星期 = 几天？','1 week = how many days?'),'7',['7','5','10','14'],L('一星期有 7 天','A week has 7 days')],
+     [L('半小时 = 几分钟？','Half an hour = how many minutes?'),'30',['30','50','15','60'],L('60 的一半是 30','Half of 60 is 30')],
+     [L('一刻钟 = 几分钟？','A quarter of an hour = how many minutes?'),'15',['15','25','45','4'],L('60 ÷ 4 = 15','60 ÷ 4 = 15')],
+     [L('2 天 = 几小时？','2 days = how many hours?'),'48',['48','24','36','60'],L('24 × 2 = 48','24 × 2 = 48')]]);
+    const opts=Q[2]?Q[2].map(v=>({v,h:v})):[{v:'a',h:durTxt(90)},{v:'b',h:L('1 小时 50 分','1 h 50 min')},{v:'c',h:L('9 小时','9 h')},{v:'d',h:L('1 小时 9 分','1 h 9 min')}];
+    return choiceOrder(c,{k,step:L('时间换算','Converting time'),ask:L('猫店长考考你：','Chef Cat\'s quiz: ')+'<b>'+Q[0]+'</b>',speech:Q[0],eq:Q[0],opts:shuffle(opts),ans:Q[1],miss:L('想一想 1 小时有几分钟、1 天有几小时','Remember: 60 minutes in an hour, 24 hours in a day'),why:Q[3]}); }
+  if(kind==='to24'||kind==='from24'){ const m=(Math.floor(Math.random()*24))*60+pick([0,15,30,45,5,20,40]); const pm=m>=720;
+    if(kind==='to24') return choiceOrder(c,{k,clock:m,step:L('24 小时制','24-hour time'),ask:L(`送货车 <b>${fmtAP(m)}</b> 出发。用 24 小时制怎么写？`,`The delivery van leaves at <b>${fmtAP(m)}</b>. Write it in 24-hour time.`),speech:L('用24小时制怎么写？','Write it in 24-hour time.'),eq:fmtAP(m)+' = ?',
+      opts:optsFrom([{v:fmt24(m),h:fmt24(m)},{v:fmt24(m+720),h:fmt24(m+720)},{v:fmt24(m+120),h:fmt24(m+120)},{v:fmt24(m-60),h:fmt24(m-60)}]),ans:fmt24(m),miss:L('p.m. 的时间要加 12；a.m. 的不加（半夜 12 点是 00:00）','For p.m. add 12 to the hour; a.m. stays (midnight is 00:00)'),
+      why:L(pm?`p.m. 要加 12：${(Math.floor(m/60)%12)||12} + 12 → ${fmt24(m)}`:`a.m. 不用加：${fmt24(m)}`,pm?`p.m.: add 12 → ${fmt24(m)}`:`a.m. stays the same: ${fmt24(m)}`)});
+    return choiceOrder(c,{k,work:`<span class="digital" style="font-size:68px">${fmt24(m)}</span>`,step:L('24 小时制','24-hour time'),ask:L(`烤箱屏幕上写着 <b>${fmt24(m)}</b>。平时我们怎么说？`,`The oven screen says <b>${fmt24(m)}</b>. How do we usually say it?`),speech:L(`${fmt24(m)}是几点？`,`What time is ${fmt24(m)}?`),eq:fmt24(m)+' = ?',
+      opts:optsFrom([{v:m,h:fmtAP(m)},{v:m+720,h:fmtAP(m+720)},{v:m-120,h:fmtAP(m-120)},{v:m+120,h:fmtAP(m+120)}]),ans:((m%1440)+1440)%1440,miss:L('大于 12 的钟点，减去 12 就是下午几点','If the hour is more than 12, take away 12 and it is p.m.'),why:L(`${fmt24(m)} → ${fmtAP(m)}`,`${fmt24(m)} → ${fmtAP(m)}`)}); }
+  // timetable
+  const STOPS=[['面包店','Bakery'],['公园','Park'],['学校','School'],['海边','Beach']]; const gaps=[pick([8,10,12]),pick([10,15]),pick([12,15,20])]; const deps=[7*60+30,9*60+15,11*60+45,14*60+20,16*60+50].sort(()=>Math.random()-.5).slice(0,3).sort((a,b)=>a-b);
+  const row=d=>{ let t=d; return [t,...gaps.map(g=>t+=g)]; }; const rows=deps.map(row);
+  const table=`<table class="ttab"><tr><th></th>${rows.map((_,i)=>`<th>${L('第 '+(i+1)+' 班','Van '+(i+1))}</th>`).join('')}</tr>${STOPS.map((s,j)=>`<tr><th>${L(s[0],s[1])}</th>${rows.map(r=>`<td>${fmt24(r[j])}</td>`).join('')}</tr>`).join('')}</table>`;
+  const ri=Math.floor(Math.random()*rows.length), r=rows[ri];
+  if(kind==='ttlen'){ const a=Math.floor(Math.random()*2), b=a+1+Math.floor(Math.random()*(3-a)); const dur=r[b]-r[a];
+    return choiceOrder(c,{k,step:L('看时刻表','Timetable'),ask:L(`坐第 ${ri+1} 班送货车，从<b>${STOPS[a][0]}</b>到<b>${STOPS[b][0]}</b>要多久？`,`On van ${ri+1}, how long from the <b>${STOPS[a][1]}</b> to the <b>${STOPS[b][1]}</b>?`),speech:L('要多久？','How long does it take?'),eq:L('看表找时间','Read the table'),work:table,
+      opts:optsFrom([{v:dur,h:durTxt(dur)},{v:dur+10,h:durTxt(dur+10)},{v:dur+60,h:durTxt(dur+60)},{v:Math.max(5,dur-5),h:durTxt(Math.max(5,dur-5))}]),ans:dur,miss:L('找到这一班在两站的时间，再算差多少','Find both times in that van\'s column, then the difference'),why:L(`${fmt24(r[a])} → ${fmt24(r[b])}，一共 ${durTxt(dur)}`,`${fmt24(r[a])} → ${fmt24(r[b])} = ${durTxt(dur)}`)}); }
+  if(Math.random()<.5){ const j=1+Math.floor(Math.random()*3);
+    return choiceOrder(c,{k,step:L('看时刻表','Timetable'),ask:L(`第 ${ri+1} 班送货车几点到<b>${STOPS[j][0]}</b>？`,`What time does van ${ri+1} reach the <b>${STOPS[j][1]}</b>?`),speech:L('几点到？','What time does it get there?'),eq:L('先找这一班，再找这一站','Find the van, then the stop'),work:table,
+      opts:optsFrom([{v:r[j],h:fmt24(r[j])},...rows.filter((_,i)=>i!==ri).map(x=>({v:x[j],h:fmt24(x[j])})),{v:r[j-1],h:fmt24(r[j-1])}]),ans:r[j],miss:L('竖着看第 '+(ri+1)+' 班这一列','Look down the column for van '+(ri+1)),why:L(`第 ${ri+1} 班那一列，${STOPS[j][0]}那一行：${fmt24(r[j])}（${fmtAP(r[j])}）`,`Van ${ri+1}'s column, ${STOPS[j][1]} row: ${fmt24(r[j])} (${fmtAP(r[j])})`)}); }
+  const lim=rows[1][3]+5; const okRows=rows.filter(x=>x[3]<=lim); const best=okRows[okRows.length-1];
+  return choiceOrder(c,{k,step:L('看时刻表','Timetable'),ask:L(`我要在 <b>${fmt24(lim)}</b> 以前到<b>海边</b>。最晚要坐<b>几点从面包店出发</b>的车？`,`I need to be at the <b>Beach</b> by <b>${fmt24(lim)}</b>. What is the <b>latest van from the Bakery</b> I can take?`),speech:L('最晚坐哪一班？','Which is the latest van I can take?'),eq:L('看最后一行，再往上找出发时间','Check the bottom row, then go up to the start time'),work:table,
+    opts:rows.map(x=>({v:x[0],h:fmt24(x[0])})),ans:best[0],miss:L('看每一班到海边的时间，哪些在 '+fmt24(lim)+' 以前？','Check each van\'s Beach time: which are before '+fmt24(lim)+'?'),why:L(`到海边的时间不能晚于 ${fmt24(lim)}，最晚那班是 ${fmt24(best[0])} 出发、${fmt24(best[3])} 到。`,`It must reach the Beach by ${fmt24(lim)}: the latest is the ${fmt24(best[0])} van, arriving ${fmt24(best[3])}.`)}); }
+
+/* =====================================================================
    蛋糕柜（分数）
    Levels: 1 一半 & 平均分 → 2 四分之一 → 3 三分之一 → 4 几分之几（3/4, 5/8）→ 5 比大小
    ===================================================================== */
 const CAKE_INFO={straw:{zh:'草莓蛋糕',en:'strawberry cake'},choc:{zh:'巧克力蛋糕',en:'chocolate cake'},crepe:{zh:'千层蛋糕',en:'mille crepe cake'},pie:{zh:'草莓派',en:'strawberry pie'},lemon:{zh:'柠檬挞',en:'lemon tart'},blue:{zh:'蓝莓芝士蛋糕',en:'blueberry cheesecake'}};
 let CAKES=Object.keys(CAKE_INFO), CAKE='straw', cakeIx=Math.floor(Math.random()*6); const CK=()=>CAKE_INFO[CAKE];
-const FR_LV=[null,{name:'一半',en:'Halves',dens:[2]},{name:'四分之一',en:'Quarters',dens:[2,4]},{name:'三分之一',en:'Thirds',dens:[2,3,4]},{name:'几分之几',en:'Fractions of a whole',dens:[3,4,6,8]},{name:'比大小',en:'Comparing',dens:[2,3,4,6,8]}];
+const FR_LV=[null,{name:'一半',en:'Halves',dens:[2]},{name:'四分之一',en:'Quarters',dens:[2,4]},{name:'三分之一',en:'Thirds',dens:[2,3,4]},{name:'几分之几',en:'Fractions of a whole',dens:[3,4,6,8]},{name:'比大小',en:'Comparing',dens:[2,3,4,6,8]},
+  {name:'等值分数·一组的几分之几',en:'Equivalent fractions & parts of a group',dens:[2,3,4,6,8]},{name:'带分数·数轴',en:'Mixed numbers & number lines',dens:[2,3,4,6,8]},{name:'小数',en:'Tenths & hundredths',dens:[2,3,4,6,8]},{name:'分数加减·比大小',en:'Adding, taking away & comparing',dens:[2,3,4,6,8]},{name:'通分·几分之几是多少',en:'Related denominators & fraction of an amount',dens:[2,3,4,6,8]},{name:'百分比·打折',en:'Percent & discounts',dens:[2,3,4,6,8]}];
 const zhF=(n,d)=> d===2&&n===1?'二分之一（一半）':`${NUM[d]||d}分之${NUM[n]||n}`;
 const fracHTML=(n,d)=>`<span class="frac"><span>${n}</span><span>${d}</span></span>`;
 function cakeSVG(id,d,{uneven=false,taken=[],sel=[],size=240}={}){ const R=100; let angs=Array.from({length:d+1},(_,i)=>i/d*360);
@@ -510,7 +692,8 @@ function cakeSVG(id,d,{uneven=false,taken=[],sel=[],size=240}={}){ const R=100; 
     const on=sel.includes(i), dx=on?mx*.13:0, dy=on?my*.13:0;
     return `<path class="sl ${on?'sel':''} ${taken.includes(i)?'taken':''}" data-i="${i}" style="fill:url(#${id}p)" transform="translate(${dx},${dy})" d="${d===1?`M0,-${R}A${R},${R} 0 1 1 -0.01,-${R}Z`:`M0,0L${x1},${y1}A${R},${R} 0 ${large} 1 ${x2},${y2}Z`}"/>`; }).join('');
   return `<svg id="${id}" class="cake" viewBox="-124 -124 248 248" width="${size}" height="${size}">${defs}<ellipse cx="0" cy="8" rx="118" ry="114" fill="#000" opacity=".08"/><circle r="116" fill="#FFF" stroke="#EADBD3" stroke-width="3"/>${slices}</svg>`; }
-async function cakeOrder(c,LV){ const lv=LV||B.frac.lv; const dens=FR_LV[Math.min(lv,5)].dens; const kinds= lv===1?['equal','name','take','take']: lv>=5?['name','take','compare']: ['name','take','take'];
+async function cakeOrder(c,LV){ const lv=LV||B.frac.lv;
+  if(lv>=6){ const r=Math.random(); return fracAdv(c, r<0.8?lv : Math.max(6,lv-1-Math.floor(Math.random()*2))); } const dens=FR_LV[Math.min(lv,5)].dens; const kinds= lv===1?['equal','name','take','take']: lv>=5?['name','take','compare']: ['name','take','take'];
   let kind,d,n,m,d1,d2; const t0=Date.now(); let wrong=0;
   for(let g=0;g<80;g++){ kind=pick(kinds); d=pick(dens); n= lv>=4? 1+Math.floor(Math.random()*(d-1)) : 1; m=d; let sig;
     if(kind==='equal'){ d=pick([2,3,4,6]); sig='e'+d; }
@@ -653,7 +836,7 @@ function openParent(){ go('parent'); const last=B.sessions.slice(-10); const ite
   $('#pBody').insertAdjacentHTML('beforeend',`<div class="pc"><h3>看时间 & 分数</h3>
     <div style="font-size:16px;line-height:1.9">看时间：第 ${B.time.lv} 关「${TIME_LV[B.time.lv].name}」 · 连续一次答对 ${B.time.streak||0}/5 · 共做 ${B.time.done||0} 单，一次答对 ${B.time.okN||0}<br>
     分数：第 ${B.frac.lv} 关「${FR_LV[B.frac.lv].name}」 · 连续一次答对 ${B.frac.streak||0}/5 · 共做 ${B.frac.done||0} 单，一次答对 ${B.frac.okN||0}</div>
-    <div class="muted" style="font-size:13px;margin:6px 0">规则：连续 5 单一次做对就升一关。看时间：整点 → 半点 → 一刻钟 → 五分钟 → 烤多久（经过时间）→ 过几分/差几分 → 精确到 1 分钟。每一级徽章的最后一关连续做对 5 单就晋级拿徽章；乘法表按 2·5·10 / 3·4·6 / 7·8·9 / 全部 分四级，每张表 80% 的算式掌握就算学会。分数：一半/平均分 → 四分之一 → 三分之一 → 几分之几 → 比大小。</div>
+    <div class="muted" style="font-size:13px;margin:6px 0">规则：连续 5 单一次做对就升一关。看时间：整点 → 半点 → 一刻钟 → 五分钟 → 烤多久（经过时间）→ 过几分/差几分 → 精确到 1 分钟 → 上午下午 → 跨中午/换算 → 24 小时制 → 时刻表。分数第 6 关起：等值分数 → 带分数 → 小数 → 加减 → 通分 → 百分比打折。每一级徽章的最后一关连续做对 5 单就晋级拿徽章；乘法表按 2·5·10 / 3·4·6 / 7·8·9 / 全部 分四级，每张表 80% 的算式掌握就算学会。分数：一半/平均分 → 四分之一 → 三分之一 → 几分之几 → 比大小。</div>
     看时间关卡 <select id="tlv">${TIME_LV.slice(1).map((x,i)=>`<option value="${i+1}" ${B.time.lv===i+1?'selected':''}>${i+1} ${x.name}</option>`).join('')}</select>　
     分数关卡 <select id="flv">${FR_LV.slice(1).map((x,i)=>`<option value="${i+1}" ${B.frac.lv===i+1?'selected':''}>${i+1} ${x.name}</option>`).join('')}</select></div>`);
   $('#tlv').onchange=e=>{ B.time.lv=+e.target.value; B.time.streak=0; TC.save(); }; $('#flv').onchange=e=>{ B.frac.lv=+e.target.value; B.frac.streak=0; TC.save(); };

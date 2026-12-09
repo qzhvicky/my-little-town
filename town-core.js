@@ -451,12 +451,12 @@ const BADGE_TIERS=[null,
  {zh:'甜点大魔法师',en:'Grand Pastry Wizard',rim:'#B07CE8',bg:'#FFD6F0'}];
 // names from the ChatGPT brainstorm (方案一 甜点大师成长记); nz = roughly which NZ school year the content matches (shown to parents only)
 const BADGE_GAMES=[
- {g:'time',place:'bakery',icon:'clock',color:'#3D8FD1',zh:'看时间',en:'Telling Time',open:[1,2],nz:[0,3,4,5,6],names:[null,
+ {g:'time',place:'bakery',icon:'clock',color:'#3D8FD1',zh:'看时间',en:'Telling Time',open:[1,2,3,4],nz:[0,3,4,5,6],names:[null,
    ['烤箱小管家','Oven Time Helper','你会看整点、半点和五分钟啦！烤箱什么时候响，你都知道！','You can read o\'clock, half past and five-minute times! You always know when the oven will ding!'],
    ['分秒小管家','Minute Keeper','过几分、差几分都难不倒你，你的眼睛就是最准的小闹钟！','Past, to and every minute: your eyes are the best little clock!'],
    ['时光烘焙师','Time Baker','上午下午、经过多久，你都能算出来！','Morning, afternoon and how long it takes: you can work them all out!'],
    ['时光大魔法师','Grand Time Wizard','24 小时制和时刻表都能读懂！你是面包店的时间魔法大师！','24-hour time and timetables too! You are the bakery\'s Time Wizard!']]},
- {g:'frac',place:'bakery',icon:'cupcake',color:'#E06C9F',zh:'分数',en:'Fractions',open:[1],nz:[0,3,4,5,6],names:[null,
+ {g:'frac',place:'bakery',icon:'cupcake',color:'#E06C9F',zh:'分数',en:'Fractions',open:[1,2,3,4],nz:[0,3,4,5,6],names:[null,
    ['蛋糕小切手','Cake Slicing Helper','你会把蛋糕公平地分成小份啦！每一块都切得真漂亮！','You can share a cake fairly! Every slice is just right!'],
    ['分数小魔厨','Fraction Chef','一样大的蛋糕，你能找到不同的切法！分数的秘密被你发现啦！','You found different ways to cut the same cake! You know the fraction secret!'],
    ['配方调配师','Recipe Expert','分数、小数和加减法都会用！你调配方的本领越来越棒啦！','Fractions, decimals, adding and taking away: your recipes are amazing!'],
